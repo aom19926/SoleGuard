@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="SoleGuard smart insole research dashboard">
+    <title>SOLEGUARD</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="brand" aria-label="SoleGuard home">
+        <b>SOLE<span>GUARD</span></b>
+        <small>Smart Gait Research System</small>
+      </div>
+      <div class="system-state" id="systemState" data-tone="waiting">
+        <span class="status-dot"></span> SYSTEM STATE<br>
+        <strong id="state">WAITING</strong>
+      </div>
+      <span id="modeBadge" class="mode-badge">DEMO MODE</span>
+      <button id="modeToggle" class="mode-toggle" type="button">Demo preview</button>
+    </header>
+
+    <main>
+      <section id="monitor" class="page active" aria-labelledby="monitorTitle">
+        <div class="eyebrow">SOLEGUARD · LIVE MONITORING</div>
+        <h1 id="monitorTitle">Your shoes</h1>
+        <p class="monitor-intro">Live pressure and movement readings from each connected shoe.</p>
+
+        <aside id="localCalibration" class="calibration-panel" style="display:none">
+          <div>
+            <strong>Set unloaded sensor baseline</strong>
+            <span id="calibrationStatus">Take the shoes off and leave them still for 5 seconds, then set the baseline.</span>
+          </div>
+          <button id="calibrateEmpty" class="secondary-button" type="button">Set baseline</button>
+        </aside>
+
+        <aside id="demoNotice" class="demo-notice">
+          <div>
+            <strong>DEMO MODE · NO LIVE DEVICE</strong>
+            <span>Synthetic sensor animation and replayed research-model results.</span>
+          </div>
+          <span class="demo-safety">EXTERNAL ALERTS DISABLED</span>
+        </aside>
+
+        <div class="scenario-panel" aria-label="Demonstration scenarios" hidden>
+          <div>
+            <span class="section-label">DEMONSTRATION SCENARIO</span>
+            <p>Choose a held-out GSTRIDE example.</p>
+          </div>
+          <div class="scenario-buttons">
+            <button data-scenario="fallHistory71" class="selected">71% FALL-HISTORY EXAMPLE</button>
+            <button data-scenario="low" class="selected">LOW ASSOCIATION</button>
+            <button data-scenario="borderline">BORDERLINE EXAMPLE</button>
+            <button data-scenario="high">HIGH ASSOCIATION</button>
+          </div>
+        </div>
+
+        <div class="overview-grid">
+          <article>
+            <h3>Sensor status</h3>
+            <div class="ring"><span>✓</span><small id="overall">NORMAL</small></div>
+          </article>
+          <article>
+            <h3>Reading summary</h3>
+            <h2 id="risk">NORMAL</h2>
+            <h3>Pressure and tilt indicator</h3>
+            <h2 id="stability">STABLE</h2>
+            <p class="microcopy">A simple sensor-based indicator, not a fall prediction.</p>
+          </article>
+          <article>
+            <h3>Pressure balance · left / right</h3>
+            <h1 id="balance">50 : 50</h1>
+            <div class="bar"><i id="balbar"></i></div>
+            <h3>Connection</h3>
+            <b id="conn">SYNTHETIC</b>
+          </article>
+        </div>
+
+        <section class="mpu-section" aria-labelledby="mpuTitle">
+          <div class="card-heading-row">
+            <div><h2 id="mpuTitle">Movement</h2><p class="microcopy">Tilt shows shoe angle. Movement includes gravity; a still shoe is about 1 g.</p></div>
+            <span class="research-badge">MPU6050</span>
+          </div>
+          <div class="mpu-grid">
+            <article class="mpu-card">
+              <div class="mpu-card-head"><b>Left shoe</b><span id="leftMpuStatus">WAITING</span></div>
+              <div class="mpu-values">
+                <div><small>Tilt</small><strong id="leftMpuAngle">--</strong></div>
+                <div><small>Movement (g)</small><strong id="leftMpuAccel">--</strong></div>
+                <div><small>Device fall flag</small><strong id="leftFallFlag">--</strong></div>
+              </div>
+              <p id="leftMpuAxes" class="microcopy">Roll -- · Pitch --</p>
+            </article>
+            <article class="mpu-card">
+              <div class="mpu-card-head"><b>Right shoe</b><span id="rightMpuStatus">WAITING</span></div>
+              <div class="mpu-values">
+                <div><small>Tilt</small><strong id="rightMpuAngle">--</strong></div>
+                <div><small>Movement (g)</small><strong id="rightMpuAccel">--</strong></div>
+                <div><small>Device fall flag</small><strong id="rightFallFlag">--</strong></div>
+              </div>
+              <p id="rightMpuAxes" class="microcopy">Roll -- · Pitch --</p>
+            </article>
+          </div>
+          <p class="microcopy">Tilt shows the larger of the two angles measured from startup. Roll is side to side, and pitch is heel to toe.</p>
+        </section>
+
+        <article class="ai-summary">
+          <div class="ai-summary-copy">
+            <div class="card-heading-row">
+              <h3>Research AI result</h3>
+              <span class="research-badge">GSTRIDE DATA</span>
+            </div>
+            <h2 id="aiDirection">Leans toward no past-fall history group</h2>
+            <p class="ai-score-explanation">Score for the group with a reported fall in the previous year.</p>
+            <p class="microcopy">Research example only. Not from live shoe data and not a prediction of future falls.</p>
+          </div>
+          <div class="score-dial" role="img" aria-label="Fall-history association score">
+            <strong id="aiScore">71.0%</strong>
+            <small>MODEL SCORE</small>
+          </div>
+        </article>
+      </section>
+
+      <section id="plantar" class="page" aria-labelledby="plantarTitle">
+        <div class="eyebrow">PRESSURE VISUALIZATION</div>
+        <h1 id="plantarTitle">PLANTAR PRESSURE</h1>
+        <aside class="inline-disclaimer">
+          Sensor mapping on both feet: FSR1 Heel · FSR2 Midfoot · FSR3 Forefoot · FSR4 Hallux.
+        </aside>
+        <div class="two-column">
+          <article>
+            <h3>LEFT FOOT</h3>
+            <div class="foot left-foot" id="lf" aria-label="Left foot pressure map"></div>
+            <div class="sensor-chips" id="lc"></div>
+          </article>
+          <article>
+            <h3>RIGHT FOOT</h3>
+            <div class="foot right-foot" id="rf" aria-label="Right foot pressure map"></div>
+            <div class="sensor-chips" id="rc"></div>
+          </article>
+        </div>
+        <article>
+          <h3>PRESSURE BALANCE</h3>
+          <h2 id="pbal">Left 50% · Right 50%</h2>
+        </article>
+      </section>
+
+      <section id="gait" class="page" aria-labelledby="gaitTitle">
+        <div class="eyebrow">MOVEMENT & RESEARCH MODEL</div>
+        <h1 id="gaitTitle">GAIT ANALYSIS</h1>
+
+        <article class="ai-detail-card">
+          <div class="ai-detail-score">
+            <span>FALL-HISTORY ASSOCIATION SCORE</span>
+            <strong id="aiDetailScore">71.0%</strong>
+            <div class="score-track"><i id="aiScoreBar"></i></div>
+          </div>
+          <div class="ai-metadata">
+            <div><span>MODEL</span><b>risk_imu.joblib</b></div>
+            <div><span>SCOPE</span><b>Retrospective association</b></div>
+            <div><span>INPUT</span><b id="aiStrides">796 straight strides</b></div>
+            <div><span>SOURCE</span><b>Held-out GSTRIDE replay</b></div>
+          </div>
+          <p id="aiDetailMessage" class="ai-interpretation">The gait pattern leans toward the no-prior-fall reference group.</p>
+          <p class="warning-copy">Not future-fall probability · Not Near-Fall detection · Not deployable to SoleGuard yet</p>
+        </article>
+
+        <aside class="source-separation">
+          <b>Two separate demonstration sources</b>
+          <span>The movement cards use synthetic sensor values. The AI card replays a real held-out model output. They are not paired measurements.</span>
+        </aside>
+
+        <div class="two-column">
+          <article>
+            <h3>PRESSURE BALANCE SYMMETRY</h3>
+            <h1 id="sym">--%</h1>
+            <p class="microcopy">Heuristic from total left/right FSR values.</p>
+          </article>
+          <article>
+            <h3>HEURISTIC POSTURAL STABILITY</h3>
+            <h1 id="post">--%</h1>
+            <p class="microcopy">Rule-based tilt and pressure calculation.</p>
+          </article>
+        </div>
+        <article>
+          <h3>CONCEPTUAL GAIT CYCLE</h3>
+          <div class="cycle">HEEL STRIKE <span>→</span> MIDFOOT <span>→</span> FOREFOOT <span>→</span> TOE-OFF</div>
+        </article>
+        <div class="two-column">
+          <article class="metric-list">
+            <p>Maximum body tilt <b id="tilt">--°</b></p>
+            <p>Pressure difference <b id="diff">--%</b></p>
+          </article>
+          <article>
+            <h3>SENSOR RULE INTERPRETATION</h3>
+            <h2 id="tiltstate">NORMAL</h2>
+          </article>
+        </div>
+        <article>
+          <h3>MOVEMENT STREAM</h3>
+          <div class="chart-wrap"><canvas id="chart"></canvas><p id="chartFallback" class="chart-fallback">Chart preview unavailable.</p></div>
+        </article>
+      </section>
+
+      <section id="insights" class="page" aria-labelledby="walkingInsightsTitle">
+        <h1 id="walkingInsightsTitle">Walking Insights</h1>
+        <p class="microcopy walking-prototype-label">Fictional data for illustration</p>
+        <aside class="walking-fall-card" aria-labelledby="walkingFallTitle">
+          <h2 id="walkingFallTitle">Repeated falls</h2>
+          <p class="walking-fall-count"><strong>3 reported falls</strong> in the past 30 days</p>
+          <p>Make an appointment with a doctor to talk about your recent falls. You can bring your fall history to the visit.</p>
+        </aside>
+        <h2>Example week</h2>
+        <div class="walking-insights-grid">
+          <article class="walking-balance">
+            <h3>Pressure balance</h3>
+            <strong class="walking-measurement"><span class="walking-left">Left 61%</span> <span class="walking-comparison">·</span> <span class="walking-right">Right 39%</span></strong>
+            <small class="microcopy">Pressure share across both shoes · Example week</small>
+          </article>
+          <article class="walking-gap">
+            <h3>Pressure gap</h3>
+            <strong class="walking-measurement">22 <span class="walking-comparison">vs</span> <span class="walking-prior">3</span> <span class="walking-comparison">percentage points</span></strong>
+            <small class="microcopy">Left–right difference · Example week vs previous week</small>
+          </article>
+          <article class="walking-rhythm">
+            <h3>Walking rhythm</h3>
+            <strong class="walking-measurement">0.84 s <span class="walking-comparison">vs</span> <span class="walking-prior">0.64 s</span></strong>
+            <small class="microcopy">Time between load shifts · Example week vs previous week</small>
+          </article>
+          <article class="walking-heel">
+            <h3>Right heel pressure</h3>
+            <strong class="walking-measurement">30% <span class="walking-comparison">vs</span> <span class="walking-prior">23%</span></strong>
+            <small class="microcopy">Average right heel sensor reading · Example week vs previous week</small>
+          </article>
+        </div>
+        <h2>Example walks</h2>
+        <div class="walking-history">
+          <details>
+            <summary><strong>Friday</strong><small>Rehabilitation · 2 min</small></summary>
+            <dl><dt>Pressure share</dt><dd><span class="walking-left">Left 62%</span> · <span class="walking-right">Right 38%</span></dd>
+              <dt>Average right heel reading</dt><dd class="walking-heel">31%</dd>
+              <dt>Time between load shifts</dt><dd class="walking-rhythm">0.86 s</dd></dl>
+          </details>
+          <details>
+            <summary><strong>Wednesday</strong><small>Rehabilitation · 2 min</small></summary>
+            <dl><dt>Pressure share</dt><dd><span class="walking-left">Left 60%</span> · <span class="walking-right">Right 40%</span></dd>
+              <dt>Average right heel reading</dt><dd class="walking-heel">29%</dd>
+              <dt>Time between load shifts</dt><dd class="walking-rhythm">0.82 s</dd></dl>
+          </details>
+        </div>
+        <details class="walking-help">
+          <summary>About these measurements</summary>
+          <p>The pressure cards show readings at sensor locations. Walking rhythm shows the time between pressure shifts from one shoe to the other.</p>
+          <p>If you notice a lasting change in how you walk, you can share these measurements with a healthcare professional.</p>
+        </details>
+      </section>
+
+      <section id="guardian" class="page" aria-labelledby="guardianTitle">
+        <div class="eyebrow">CARE CONNECTION</div>
+        <h1 id="guardianTitle">GUARDIAN</h1>
+        <div class="two-column">
+          <article>
+            <h3>CURRENT LOCATION</h3>
+            <p id="loc" role="status">Turn on location to see where this device is.</p>
+            <p class="microcopy" id="guardianLocationHelp">Use your private Guardian link to include this device’s location in fall alerts.</p>
+            <button class="primary-button" id="locationToggle" type="button">Start location</button>
+            <button class="secondary-button" id="clearGuardianLocation" type="button" hidden>Clear saved location</button>
+            <a class="external-link" id="locationMap" target="_blank" rel="noopener noreferrer" hidden>Open in Google Maps</a>
+          </article>
+          <article>
+            <h3>CAREGIVER</h3>
+            <h2 id="caregiverStatus">DEMO · NOT CONNECTED</h2>
+            <p id="caregiverHelp">External notifications are disabled in demo mode.</p>
+            <h3>EMERGENCY STATUS</h3>
+            <h1 id="estatus">NORMAL</h1>
+          </article>
+        </div>
+      </section>
+
+      <section id="trends" class="page" aria-labelledby="trendsTitle">
+        <div class="eyebrow">DEMONSTRATION HISTORY</div>
+        <h1 id="trendsTitle">TRENDS</h1>
+        <article class="ai-score-card" aria-labelledby="aiScoreTrendTitle">
+          <h2 id="aiScoreTrendTitle">AI Score Trend</h2>
+          <div class="ai-score-trend-summary">
+            <div><small>Latest score</small><strong>78%</strong></div>
+            <span>↑ 36 percentage points in 7 days</span>
+          </div>
+          <p id="aiScoreTrendCaption" class="microcopy">Fictional data for illustration</p>
+          <div class="ai-score-trend-chart" id="aiScoreTrendPlot">
+            <canvas id="aiScoreTrend" tabindex="0"
+              aria-label="AI score chart, Monday through Sunday, 0% to 100%. Use the left and right arrow keys to explore scores."
+              aria-describedby="aiScoreTrendCaption aiScoreTrendSelection"></canvas>
+          </div>
+          <p id="aiScoreTrendFallback" hidden>Mon 42%, Tue 38%, Wed 46%, Thu 52%, Fri 61%, Sat 68%, Sun 78%.</p>
+          <p id="aiScoreTrendSelection" class="ai-score-trend-selection" aria-live="polite">Sunday: 78%</p>
+          <p>A higher score means the AI found the walking pattern more similar to those of people in the reference group who had a history of falls. The score does not tell you the chance of falling.</p>
+        </article>
+        <article aria-labelledby="fallHistoryEvaluation">
+          <h2 id="fallHistoryEvaluation">GSTRIDE v1 evaluation</h2>
+          <figure class="fall-history-evaluation">
+            <img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiIHN0YW5kYWxvbmU9Im5vIj8+DQo8IURPQ1RZUEUgc3ZnIFBVQkxJQyAiLS8vVzNDLy9EVEQgU1ZHIDEuMS8vRU4iDQogICJodHRwOi8vd3d3LnczLm9yZy9HcmFwaGljcy9TVkcvMS4xL0RURC9zdmcxMS5kdGQiPg0KPHN2ZyB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayIgd2lkdGg9IjY3Ni44cHQiIGhlaWdodD0iMzY3LjJwdCIgdmlld0JveD0iMCAwIDY3Ni44IDM2Ny4yIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZlcnNpb249IjEuMSI+DQogPHRpdGxlPkdTVFJJREUgdjEgZmFsbC1oaXN0b3J5IGNsYXNzaWZpY2F0aW9uIGFjY3VyYWN5PC90aXRsZT4NCiA8bWV0YWRhdGE+DQogIDxyZGY6UkRGIHhtbG5zOmRjPSJodHRwOi8vcHVybC5vcmcvZGMvZWxlbWVudHMvMS4xLyIgeG1sbnM6Y2M9Imh0dHA6Ly9jcmVhdGl2ZWNvbW1vbnMub3JnL25zIyIgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4NCiAgIDxjYzpXb3JrPg0KICAgIDxkYzp0eXBlIHJkZjpyZXNvdXJjZT0iaHR0cDovL3B1cmwub3JnL2RjL2RjbWl0eXBlL1N0aWxsSW1hZ2UiLz4NCiAgICA8ZGM6dGl0bGU+R1NUUklERSB2MSBmYWxsLWhpc3RvcnkgY2xhc3NpZmljYXRpb24gYWNjdXJhY3k8L2RjOnRpdGxlPg0KICAgIDxkYzpmb3JtYXQ+aW1hZ2Uvc3ZnK3htbDwvZGM6Zm9ybWF0Pg0KICAgIDxkYzpjcmVhdG9yPg0KICAgICA8Y2M6QWdlbnQ+DQogICAgICA8ZGM6dGl0bGU+TWF0cGxvdGxpYiB2My4xMS4yLCBodHRwczovL21hdHBsb3RsaWIub3JnLzwvZGM6dGl0bGU+DQogICAgIDwvY2M6QWdlbnQ+DQogICAgPC9kYzpjcmVhdG9yPg0KICAgPC9jYzpXb3JrPg0KICA8L3JkZjpSREY+DQogPC9tZXRhZGF0YT4NCiA8ZGVmcz4NCiAgPHN0eWxlIHR5cGU9InRleHQvY3NzIj4qe3N0cm9rZS1saW5lam9pbjogcm91bmQ7IHN0cm9rZS1saW5lY2FwOiBidXR0fTwvc3R5bGU+DQogPC9kZWZzPg0KIDxnIGlkPSJmaWd1cmVfMSI+DQogIDxnIGlkPSJwYXRjaF8xIj4NCiAgIDxwYXRoIGQ9Ik0gMCAzNjcuMiANCkwgNjc2LjggMzY3LjIgDQpMIDY3Ni44IDAgDQpMIDAgMCANCnoNCiIgc3R5bGU9ImZpbGw6ICNmZmZkZjgiLz4NCiAgPC9nPg0KICA8ZyBpZD0iYXhlc18xIj4NCiAgIDxnIGlkPSJwYXRjaF8yIj4NCiAgICA8cGF0aCBkPSJNIDc0LjQ0OCAyOTMuNzYgDQpMIDY1Ni40OTYgMjkzLjc2IA0KTCA2NTYuNDk2IDg0LjQ1NiANCkwgNzQuNDQ4IDg0LjQ1NiANCnoNCiIgc3R5bGU9ImZpbGw6ICNmZmZkZjgiLz4NCiAgIDwvZz4NCiAgIDxnIGlkPSJtYXRwbG90bGliLmF4aXNfMSI+DQogICAgPGcgaWQ9Inh0aWNrXzEiPg0KICAgICA8ZyBpZD0ibGluZTJkXzEiPg0KICAgICAgPGRlZnM+DQogICAgICAgPHBhdGggaWQ9Im1iZGM2MjNhMmNkIiBkPSJNIDAgMCANCkwgMCAzLjUgDQoiIHN0eWxlPSJzdHJva2U6ICMwMDAwMDA7IHN0cm9rZS13aWR0aDogMC44Ii8+DQogICAgICA8L2RlZnM+DQogICAgICA8Zz4NCiAgICAgICA8dXNlIHhsaW5rOmhyZWY9IiNtYmRjNjIzYTJjZCIgeD0iNzQuNDQ4IiB5PSIyOTMuNzYiIHN0eWxlPSJzdHJva2U6ICMwMDAwMDA7IHN0cm9rZS13aWR0aDogMC44Ii8+DQogICAgICA8L2c+DQogICAgIDwvZz4NCiAgICAgPGcgaWQ9InRleHRfMSI+DQogICAgICA8dGV4dCBzdHlsZT0iZm9udC1zaXplOiAxMHB4OyBmb250LWZhbWlseTogJ0RlamFWdSBTYW5zJzsgdGV4dC1hbmNob3I6IG1pZGRsZSIgeD0iNzQuNDQ4IiB5PSIzMDguMzU3NjU2IiB0cmFuc2Zvcm09InJvdGF0ZSgtMCA3NC40NDggMzA4LjM1NzY1NikiPjAlPC90ZXh0Pg0KICAgICA8L2c+DQogICAgPC9nPg0KICAgIDxnIGlkPSJ4dGlja18yIj4NCiAgICAgPGcgaWQ9ImxpbmUyZF8yIj4NCiAgICAgIDxnPg0KICAgICAgIDx1c2UgeGxpbms6aHJlZj0iI21iZGM2MjNhMmNkIiB4PSIxOTAuODU3NiIgeT0iMjkzLjc2IiBzdHlsZT0ic3Ryb2tlOiAjMDAwMDAwOyBzdHJva2Utd2lkdGg6IDAuOCIvPg0KICAgICAgPC9nPg0KICAgICA8L2c+DQogICAgIDxnIGlkPSJ0ZXh0XzIiPg0KICAgICAgPHRleHQgc3R5bGU9ImZvbnQtc2l6ZTogMTBweDsgZm9udC1mYW1pbHk6ICdEZWphVnUgU2Fucyc7IHRleHQtYW5jaG9yOiBtaWRkbGUiIHg9IjE5MC44NTc2IiB5PSIzMDguMzU3NjU2IiB0cmFuc2Zvcm09InJvdGF0ZSgtMCAxOTAuODU3NiAzMDguMzU3NjU2KSI+MjAlPC90ZXh0Pg0KICAgICA8L2c+DQogICAgPC9nPg0KICAgIDxnIGlkPSJ4dGlja18zIj4NCiAgICAgPGcgaWQ9ImxpbmUyZF8zIj4NCiAgICAgIDxnPg0KICAgICAgIDx1c2UgeGxpbms6aHJlZj0iI21iZGM2MjNhMmNkIiB4PSIzMDcuMjY3MiIgeT0iMjkzLjc2IiBzdHlsZT0ic3Ryb2tlOiAjMDAwMDAwOyBzdHJva2Utd2lkdGg6IDAuOCIvPg0KICAgICAgPC9nPg0KICAgICA8L2c+DQogICAgIDxnIGlkPSJ0ZXh0XzMiPg0KICAgICAgPHRleHQgc3R5bGU9ImZvbnQtc2l6ZTogMTBweDsgZm9udC1mYW1pbHk6ICdEZWphVnUgU2Fucyc7IHRleHQtYW5jaG9yOiBtaWRkbGUiIHg9IjMwNy4yNjcyIiB5PSIzMDguMzU3NjU2IiB0cmFuc2Zvcm09InJvdGF0ZSgtMCAzMDcuMjY3MiAzMDguMzU3NjU2KSI+NDAlPC90ZXh0Pg0KICAgICA8L2c+DQogICAgPC9nPg0KICAgIDxnIGlkPSJ4dGlja180Ij4NCiAgICAgPGcgaWQ9ImxpbmUyZF80Ij4NCiAgICAgIDxnPg0KICAgICAgIDx1c2UgeGxpbms6aHJlZj0iI21iZGM2MjNhMmNkIiB4PSI0MjMuNjc2OCIgeT0iMjkzLjc2IiBzdHlsZT0ic3Ryb2tlOiAjMDAwMDAwOyBzdHJva2Utd2lkdGg6IDAuOCIvPg0KICAgICAgPC9nPg0KICAgICA8L2c+DQogICAgIDxnIGlkPSJ0ZXh0XzQiPg0KICAgICAgPHRleHQgc3R5bGU9ImZvbnQtc2l6ZTogMTBweDsgZm9udC1mYW1pbHk6ICdEZWphVnUgU2Fucyc7IHRleHQtYW5jaG9yOiBtaWRkbGUiIHg9IjQyMy42NzY4IiB5PSIzMDguMzU3NjU2IiB0cmFuc2Zvcm09InJvdGF0ZSgtMCA0MjMuNjc2OCAzMDguMzU3NjU2KSI+NjAlPC90ZXh0Pg0KICAgICA8L2c+DQogICAgPC9nPg0KICAgIDxnIGlkPSJ4dGlja181Ij4NCiAgICAgPGcgaWQ9ImxpbmUyZF81Ij4NCiAgICAgIDxnPg0KICAgICAgIDx1c2UgeGxpbms6aHJlZj0iI21iZGM2MjNhMmNkIiB4PSI1NDAuMDg2NCIgeT0iMjkzLjc2IiBzdHlsZT0ic3Ryb2tlOiAjMDAwMDAwOyBzdHJva2Utd2lkdGg6IDAuOCIvPg0KICAgICAgPC9nPg0KICAgICA8L2c+DQogICAgIDxnIGlkPSJ0ZXh0XzUiPg0KICAgICAgPHRleHQgc3R5bGU9ImZvbnQtc2l6ZTogMTBweDsgZm9udC1mYW1pbHk6ICdEZWphVnUgU2Fucyc7IHRleHQtYW5jaG9yOiBtaWRkbGUiIHg9IjU0MC4wODY0IiB5PSIzMDguMzU3NjU2IiB0cmFuc2Zvcm09InJvdGF0ZSgtMCA1NDAuMDg2NCAzMDguMzU3NjU2KSI+ODAlPC90ZXh0Pg0KICAgICA8L2c+DQogICAgPC9nPg0KICAgIDxnIGlkPSJ4dGlja182Ij4NCiAgICAgPGcgaWQ9ImxpbmUyZF82Ij4NCiAgICAgIDxnPg0KICAgICAgIDx1c2UgeGxpbms6aHJlZj0iI21iZGM2MjNhMmNkIiB4PSI2NTYuNDk2IiB5PSIyOTMuNzYiIHN0eWxlPSJzdHJva2U6ICMwMDAwMDA7IHN0cm9rZS13aWR0aDogMC44Ii8+DQogICAgICA8L2c+DQogICAgIDwvZz4NCiAgICAgPGcgaWQ9InRleHRfNiI+DQogICAgICA8dGV4dCBzdHlsZT0iZm9udC1zaXplOiAxMHB4OyBmb250LWZhbWlseTogJ0RlamFWdSBTYW5zJzsgdGV4dC1hbmNob3I6IG1pZGRsZSIgeD0iNjU2LjQ5NiIgeT0iMzA4LjM1NzY1NiIgdHJhbnNmb3JtPSJyb3RhdGUoLTAgNjU2LjQ5NiAzMDguMzU3NjU2KSI+MTAwJTwvdGV4dD4NCiAgICAgPC9nPg0KICAgIDwvZz4NCiAgICA8ZyBpZD0idGV4dF83Ij4NCiAgICAgPHRleHQgc3R5bGU9ImZvbnQtc2l6ZTogMTBweDsgZm9udC1mYW1pbHk6ICdEZWphVnUgU2Fucyc7IHRleHQtYW5jaG9yOiBtaWRkbGUiIHg9IjM2NS40NzIiIHk9IjMyMi4zNTg0MzgiIHRyYW5zZm9ybT0icm90YXRlKC0wIDM2NS40NzIgMzIyLjM1ODQzOCkiPkZhbGwtaGlzdG9yeSBzY29yZSB0aHJlc2hvbGQ8L3RleHQ+DQogICAgPC9nPg0KICAgPC9nPg0KICAgPGcgaWQ9Im1hdHBsb3RsaWIuYXhpc18yIj4NCiAgICA8ZyBpZD0ieXRpY2tfMSI+DQogICAgIDxnIGlkPSJsaW5lMmRfNyI+DQogICAgICA8cGF0aCBkPSJNIDc0LjQ0OCAyOTMuNzYgDQpMIDY1Ni40OTYgMjkzLjc2IA0KIiBjbGlwLXBhdGg9InVybCgjcGExNGQxYjk4NjMpIiBzdHlsZT0iZmlsbDogbm9uZTsgc3Ryb2tlOiAjZThlMWQ3OyBzdHJva2Utd2lkdGg6IDAuODsgc3Ryb2tlLWxpbmVjYXA6IHNxdWFyZSIvPg0KICAgICA8L2c+DQogICAgIDxnIGlkPSJsaW5lMmRfOCI+DQogICAgICA8ZGVmcz4NCiAgICAgICA8cGF0aCBpZD0ibTExNTJlM2RlMzUiIGQ9Ik0gMCAwIA0KTCAtMy41IDAgDQoiIHN0eWxlPSJzdHJva2U6ICMwMDAwMDA7IHN0cm9rZS13aWR0aDogMC44Ii8+DQogICAgICA8L2RlZnM+DQogICAgICA8Zz4NCiAgICAgICA8dXNlIHhsaW5rOmhyZWY9IiNtMTE1MmUzZGUzNSIgeD0iNzQuNDQ4IiB5PSIyOTMuNzYiIHN0eWxlPSJzdHJva2U6ICMwMDAwMDA7IHN0cm9rZS13aWR0aDogMC44Ii8+DQogICAgICA8L2c+DQogICAgIDwvZz4NCiAgICAgPGcgaWQ9InRleHRfOCI+DQogICAgICA8dGV4dCBzdHlsZT0iZm9udC1zaXplOiAxMHB4OyBmb250LWZhbWlseTogJ0RlamFWdSBTYW5zJzsgdGV4dC1hbmNob3I6IGVuZCIgeD0iNjcuNDQ4IiB5PSIyOTcuNTU4ODI4IiB0cmFuc2Zvcm09InJvdGF0ZSgtMCA2Ny40NDggMjk3LjU1ODgyOCkiPjAlPC90ZXh0Pg0KICAgICA8L2c+DQogICAgPC9nPg0KICAgIDxnIGlkPSJ5dGlja18yIj4NCiAgICAgPGcgaWQ9ImxpbmUyZF85Ij4NCiAgICAgIDxwYXRoIGQ9Ik0gNzQuNDQ4IDI1MS44OTkyIA0KTCA2NTYuNDk2IDI1MS44OTkyIA0KIiBjbGlwLXBhdGg9InVybCgjcGExNGQxYjk4NjMpIiBzdHlsZT0iZmlsbDogbm9uZTsgc3Ryb2tlOiAjZThlMWQ3OyBzdHJva2Utd2lkdGg6IDAuODsgc3Ryb2tlLWxpbmVjYXA6IHNxdWFyZSIvPg0KICAgICA8L2c+DQogICAgIDxnIGlkPSJsaW5lMmRfMTAiPg0KICAgICAgPGc+DQogICAgICAgPHVzZSB4bGluazpocmVmPSIjbTExNTJlM2RlMzUiIHg9Ijc0LjQ0OCIgeT0iMjUxLjg5OTIiIHN0eWxlPSJzdHJva2U6ICMwMDAwMDA7IHN0cm9rZS13aWR0aDogMC44Ii8+DQogICAgICA8L2c+DQogICAgIDwvZz4NCiAgICAgPGcgaWQ9InRleHRfOSI+DQogICAgICA8dGV4dCBzdHlsZT0iZm9udC1zaXplOiAxMHB4OyBmb250LWZhbWlseTogJ0RlamFWdSBTYW5zJzsgdGV4dC1hbmNob3I6IGVuZCIgeD0iNjcuNDQ4IiB5PSIyNTUuNjk4MDI4IiB0cmFuc2Zvcm09InJvdGF0ZSgtMCA2Ny40NDggMjU1LjY5ODAyOCkiPjIwJTwvdGV4dD4NCiAgICAgPC9nPg0KICAgIDwvZz4NCiAgICA8ZyBpZD0ieXRpY2tfMyI+DQogICAgIDxnIGlkPSJsaW5lMmRfMTEiPg0KICAgICAgPHBhdGggZD0iTSA3NC40NDggMjEwLjAzODQgDQpMIDY1Ni40OTYgMjEwLjAzODQgDQoiIGNsaXAtcGF0aD0idXJsKCNwYTE0ZDFiOTg2MykiIHN0eWxlPSJmaWxsOiBub25lOyBzdHJva2U6ICNlOGUxZDc7IHN0cm9rZS13aWR0aDogMC44OyBzdHJva2UtbGluZWNhcDogc3F1YXJlIi8+DQogICAgIDwvZz4NCiAgICAgPGcgaWQ9ImxpbmUyZF8xMiI+DQogICAgICA8Zz4NCiAgICAgICA8dXNlIHhsaW5rOmhyZWY9IiNtMTE1MmUzZGUzNSIgeD0iNzQuNDQ4IiB5PSIyMTAuMDM4NCIgc3R5bGU9InN0cm9rZTogIzAwMDAwMDsgc3Ryb2tlLXdpZHRoOiAwLjgiLz4NCiAgICAgIDwvZz4NCiAgICAgPC9nPg0KICAgICA8ZyBpZD0idGV4dF8xMCI+DQogICAgICA8dGV4dCBzdHlsZT0iZm9udC1zaXplOiAxMHB4OyBmb250LWZhbWlseTogJ0RlamFWdSBTYW5zJzsgdGV4dC1hbmNob3I6IGVuZCIgeD0iNjcuNDQ4IiB5PSIyMTMuODM3MjI4IiB0cmFuc2Zvcm09InJvdGF0ZSgtMCA2Ny40NDggMjEzLjgzNzIyOCkiPjQwJTwvdGV4dD4NCiAgICAgPC9nPg0KICAgIDwvZz4NCiAgICA8ZyBpZD0ieXRpY2tfNCI+DQogICAgIDxnIGlkPSJsaW5lMmRfMTMiPg0KICAgICAgPHBhdGggZD0iTSA3NC40NDggMTY4LjE3NzYgDQpMIDY1Ni40OTYgMTY4LjE3NzYgDQoiIGNsaXAtcGF0aD0idXJsKCNwYTE0ZDFiOTg2MykiIHN0eWxlPSJmaWxsOiBub25lOyBzdHJva2U6ICNlOGUxZDc7IHN0cm9rZS13aWR0aDogMC44OyBzdHJva2UtbGluZWNhcDogc3F1YXJlIi8+DQogICAgIDwvZz4NCiAgICAgPGcgaWQ9ImxpbmUyZF8xNCI+DQogICAgICA8Zz4NCiAgICAgICA8dXNlIHhsaW5rOmhyZWY9IiNtMTE1MmUzZGUzNSIgeD0iNzQuNDQ4IiB5PSIxNjguMTc3NiIgc3R5bGU9InN0cm9rZTogIzAwMDAwMDsgc3Ryb2tlLXdpZHRoOiAwLjgiLz4NCiAgICAgIDwvZz4NCiAgICAgPC9nPg0KICAgICA8ZyBpZD0idGV4dF8xMSI+DQogICAgICA8dGV4dCBzdHlsZT0iZm9udC1zaXplOiAxMHB4OyBmb250LWZhbWlseTogJ0RlamFWdSBTYW5zJzsgdGV4dC1hbmNob3I6IGVuZCIgeD0iNjcuNDQ4IiB5PSIxNzEuOTc2NDI4IiB0cmFuc2Zvcm09InJvdGF0ZSgtMCA2Ny40NDggMTcxLjk3NjQyOCkiPjYwJTwvdGV4dD4NCiAgICAgPC9nPg0KICAgIDwvZz4NCiAgICA8ZyBpZD0ieXRpY2tfNSI+DQogICAgIDxnIGlkPSJsaW5lMmRfMTUiPg0KICAgICAgPHBhdGggZD0iTSA3NC40NDggMTI2LjMxNjggDQpMIDY1Ni40OTYgMTI2LjMxNjggDQoiIGNsaXAtcGF0aD0idXJsKCNwYTE0ZDFiOTg2MykiIHN0eWxlPSJmaWxsOiBub25lOyBzdHJva2U6ICNlOGUxZDc7IHN0cm9rZS13aWR0aDogMC44OyBzdHJva2UtbGluZWNhcDogc3F1YXJlIi8+DQogICAgIDwvZz4NCiAgICAgPGcgaWQ9ImxpbmUyZF8xNiI+DQogICAgICA8Zz4NCiAgICAgICA8dXNlIHhsaW5rOmhyZWY9IiNtMTE1MmUzZGUzNSIgeD0iNzQuNDQ4IiB5PSIxMjYuMzE2OCIgc3R5bGU9InN0cm9rZTogIzAwMDAwMDsgc3Ryb2tlLXdpZHRoOiAwLjgiLz4NCiAgICAgIDwvZz4NCiAgICAgPC9nPg0KICAgICA8ZyBpZD0idGV4dF8xMiI+DQogICAgICA8dGV4dCBzdHlsZT0iZm9udC1zaXplOiAxMHB4OyBmb250LWZhbWlseTogJ0RlamFWdSBTYW5zJzsgdGV4dC1hbmNob3I6IGVuZCIgeD0iNjcuNDQ4IiB5PSIxMzAuMTE1NjI4IiB0cmFuc2Zvcm09InJvdGF0ZSgtMCA2Ny40NDggMTMwLjExNTYyOCkiPjgwJTwvdGV4dD4NCiAgICAgPC9nPg0KICAgIDwvZz4NCiAgICA8ZyBpZD0ieXRpY2tfNiI+DQogICAgIDxnIGlkPSJsaW5lMmRfMTciPg0KICAgICAgPHBhdGggZD0iTSA3NC40NDggODQuNDU2IA0KTCA2NTYuNDk2IDg0LjQ1NiANCiIgY2xpcC1wYXRoPSJ1cmwoI3BhMTRkMWI5ODYzKSIgc3R5bGU9ImZpbGw6IG5vbmU7IHN0cm9rZTogI2U4ZTFkNzsgc3Ryb2tlLXdpZHRoOiAwLjg7IHN0cm9rZS1saW5lY2FwOiBzcXVhcmUiLz4NCiAgICAgPC9nPg0KICAgICA8ZyBpZD0ibGluZTJkXzE4Ij4NCiAgICAgIDxnPg0KICAgICAgIDx1c2UgeGxpbms6aHJlZj0iI20xMTUyZTNkZTM1IiB4PSI3NC40NDgiIHk9Ijg0LjQ1NiIgc3R5bGU9InN0cm9rZTogIzAwMDAwMDsgc3Ryb2tlLXdpZHRoOiAwLjgiLz4NCiAgICAgIDwvZz4NCiAgICAgPC9nPg0KICAgICA8ZyBpZD0idGV4dF8xMyI+DQogICAgICA8dGV4dCBzdHlsZT0iZm9udC1zaXplOiAxMHB4OyBmb250LWZhbWlseTogJ0RlamFWdSBTYW5zJzsgdGV4dC1hbmNob3I6IGVuZCIgeD0iNjcuNDQ4IiB5PSI4OC4yNTQ4MjgiIHRyYW5zZm9ybT0icm90YXRlKC0wIDY3LjQ0OCA4OC4yNTQ4MjgpIj4xMDAlPC90ZXh0Pg0KICAgICA8L2c+DQogICAgPC9nPg0KICAgIDxnIGlkPSJ0ZXh0XzE0Ij4NCiAgICAgPHRleHQgc3R5bGU9ImZvbnQtc2l6ZTogMTBweDsgZm9udC1mYW1pbHk6ICdEZWphVnUgU2Fucyc7IHRleHQtYW5jaG9yOiBtaWRkbGUiIHg9IjMyLjQ1NjU5NCIgeT0iMTg5LjEwOCIgdHJhbnNmb3JtPSJyb3RhdGUoLTkwIDMyLjQ1NjU5NCAxODkuMTA4KSI+QWNjdXJhY3k8L3RleHQ+DQogICAgPC9nPg0KICAgPC9nPg0KICAgPGcgaWQ9ImxpbmUyZF8xOSI+DQogICAgPHBhdGggZD0iTSA3NC40NDggMTgzLjMyOTY2OSANCkwgMTg2LjA4Mjk1MyAxODMuMzI5NjY5IA0KTCAxODYuMDgyOTUzIDE4Mi4wNDU1OTUgDQpMIDE4Ni44MjY3MTYgMTgyLjA0NTU5NSANCkwgMTg2LjgyNjcxNiAxODAuNzYxNTIxIA0KTCAxOTAuMjkxOTY5IDE4MC43NjE1MjEgDQpMIDE5MC4yOTE5NjkgMTc5LjQ3NzQ0OCANCkwgMTkyLjkyMjcwNSAxNzkuNDc3NDQ4IA0KTCAxOTIuOTIyNzA1IDE3OC4xOTMzNzQgDQpMIDE5My40NDgwNTUgMTc4LjE5MzM3NCANCkwgMTkzLjQ0ODA1NSAxNzYuOTA5MzAxIA0KTCAxOTQuODQ5Mzg4IDE3Ni45MDkzMDEgDQpMIDE5NC44NDkzODggMTc1LjYyNTIyNyANCkwgMTk1LjU5MjM2MyAxNzUuNjI1MjI3IA0KTCAxOTUuNTkyMzYzIDE3NC4zNDExNTMgDQpMIDE5Ni44NjczODEgMTc0LjM0MTE1MyANCkwgMTk2Ljg2NzM4MSAxNzMuMDU3MDggDQpMIDE5Ny4wODU1NTIgMTczLjA1NzA4IA0KTCAxOTcuMDg1NTUyIDE3NC4zNDExNTMgDQpMIDE5OC45NzgxOTYgMTc0LjM0MTE1MyANCkwgMTk4Ljk3ODE5NiAxNzMuMDU3MDggDQpMIDIwMi4wMjczNDYgMTczLjA1NzA4IA0KTCAyMDIuMDI3MzQ2IDE3MS43NzMwMDYgDQpMIDIwMi4zODA1NDQgMTcxLjc3MzAwNiANCkwgMjAyLjM4MDU0NCAxNzAuNDg4OTMzIA0KTCAyMDMuNTQ3OTE5IDE3MC40ODg5MzMgDQpMIDIwMy41NDc5MTkgMTY5LjIwNDg1OSANCkwgMjAzLjcwOTQ2OSAxNjkuMjA0ODU5IA0KTCAyMDMuNzA5NDY5IDE2Ny45MjA3ODUgDQpMIDIwNC44MDAwNiAxNjcuOTIwNzg1IA0KTCAyMDQuODAwMDYgMTY2LjYzNjcxMiANCkwgMjA1LjYwOTU1MiAxNjYuNjM2NzEyIA0KTCAyMDUuNjA5NTUyIDE2NS4zNTI2MzggDQpMIDIwNS44MzQwNTcgMTY1LjM1MjYzOCANCkwgMjA1LjgzNDA1NyAxNjQuMDY4NTY0IA0KTCAyMDcuMjcwMjA5IDE2NC4wNjg1NjQgDQpMIDIwNy4yNzAyMDkgMTYyLjc4NDQ5MSANCkwgMjA4LjM0NjU0IDE2Mi43ODQ0OTEgDQpMIDIwOC4zNDY1NCAxNjEuNTAwNDE3IA0KTCAyMTIuNTUwODIyIDE2MS41MDA0MTcgDQpMIDIxMi41NTA4MjIgMTYwLjIxNjM0NCANCkwgMjEzLjgwNDUxNiAxNjAuMjE2MzQ0IA0KTCAyMTMuODA0NTE2IDE2MS41MDA0MTcgDQpMIDIxNS4wMTc4MzQgMTYxLjUwMDQxNyANCkwgMjE1LjAxNzgzNCAxNjAuMjE2MzQ0IA0KTCAyMTUuMTY5MjMgMTYwLjIxNjM0NCANCkwgMjE1LjE2OTIzIDE1OC45MzIyNyANCkwgMjE1Ljg2NDExMiAxNTguOTMyMjcgDQpMIDIxNS44NjQxMTIgMTYwLjIxNjM0NCANCkwgMjE4LjgyMzgxOSAxNjAuMjE2MzQ0IA0KTCAyMTguODIzODE5IDE1OC45MzIyNyANCkwgMjE5LjcwMTc1MSAxNTguOTMyMjcgDQpMIDIxOS43MDE3NTEgMTU3LjY0ODE5NiANCkwgMjIyLjM5ODQwMSAxNTcuNjQ4MTk2IA0KTCAyMjIuMzk4NDAxIDE1Ni4zNjQxMjMgDQpMIDIyMy42MTg0NjkgMTU2LjM2NDEyMyANCkwgMjIzLjYxODQ2OSAxNTUuMDgwMDQ5IA0KTCAyMjUuMjcyMjg0IDE1NS4wODAwNDkgDQpMIDIyNS4yNzIyODQgMTUzLjc5NTk3NSANCkwgMjI3LjUyMDYzOSAxNTMuNzk1OTc1IA0KTCAyMjcuNTIwNjM5IDE1Mi41MTE5MDIgDQpMIDIzNC4zMDA2MzIgMTUyLjUxMTkwMiANCkwgMjM0LjMwMDYzMiAxNTEuMjI3ODI4IA0KTCAyMzkuNDUxMTM1IDE1MS4yMjc4MjggDQpMIDIzOS40NTExMzUgMTQ5Ljk0Mzc1NSANCkwgMjQyLjAxNzkxOSAxNDkuOTQzNzU1IA0KTCAyNDIuMDE3OTE5IDE0OC42NTk2ODEgDQpMIDI0Mi4yNzEzMjEgMTQ4LjY1OTY4MSANCkwgMjQyLjI3MTMyMSAxNDcuMzc1NjA3IA0KTCAyNDMuMDE2OTQ4IDE0Ny4zNzU2MDcgDQpMIDI0My4wMTY5NDggMTQ4LjY1OTY4MSANCkwgMjUyLjU5MTQ3NiAxNDguNjU5NjgxIA0KTCAyNTIuNTkxNDc2IDE0Ny4zNzU2MDcgDQpMIDI1NS4zNTcyMTQgMTQ3LjM3NTYwNyANCkwgMjU1LjM1NzIxNCAxNDguNjU5NjgxIA0KTCAyNTYuMjc3MTc5IDE0OC42NTk2ODEgDQpMIDI1Ni4yNzcxNzkgMTQ5Ljk0Mzc1NSANCkwgMjU3LjM2ODc4NyAxNDkuOTQzNzU1IA0KTCAyNTcuMzY4Nzg3IDE0OC42NTk2ODEgDQpMIDI2NC40OTkxMSAxNDguNjU5NjgxIA0KTCAyNjQuNDk5MTEgMTQ5Ljk0Mzc1NSANCkwgMjY4LjI3OTA0IDE0OS45NDM3NTUgDQpMIDI2OC4yNzkwNCAxNTEuMjI3ODI4IA0KTCAyNzEuMTk1MzE2IDE1MS4yMjc4MjggDQpMIDI3MS4xOTUzMTYgMTQ5Ljk0Mzc1NSANCkwgMjcyLjk2MjYwOCAxNDkuOTQzNzU1IA0KTCAyNzIuOTYyNjA4IDE0OC42NTk2ODEgDQpMIDI3NS4yNDkyNjEgMTQ4LjY1OTY4MSANCkwgMjc1LjI0OTI2MSAxNDcuMzc1NjA3IA0KTCAyODkuMTg5NjE1IDE0Ny4zNzU2MDcgDQpMIDI4OS4xODk2MTUgMTQ2LjA5MTUzNCANCkwgMjk5LjM1NzI1MyAxNDYuMDkxNTM0IA0KTCAyOTkuMzU3MjUzIDE0NC44MDc0NiANCkwgMzAwLjMyMDAxOSAxNDQuODA3NDYgDQpMIDMwMC4zMjAwMTkgMTQzLjUyMzM4NyANCkwgMzAxLjAxODgwNyAxNDMuNTIzMzg3IA0KTCAzMDEuMDE4ODA3IDE0Mi4yMzkzMTMgDQpMIDMxMC4yNjcxMjkgMTQyLjIzOTMxMyANCkwgMzEwLjI2NzEyOSAxNDAuOTU1MjM5IA0KTCAzMTIuODY3OTAyIDE0MC45NTUyMzkgDQpMIDMxMi44Njc5MDIgMTM5LjY3MTE2NiANCkwgMzE4LjQ2ODc2NyAxMzkuNjcxMTY2IA0KTCAzMTguNDY4NzY3IDEzOC4zODcwOTIgDQpMIDMyMi41NzQzNzMgMTM4LjM4NzA5MiANCkwgMzIyLjU3NDM3MyAxMzkuNjcxMTY2IA0KTCAzMjYuMDU2MzQ2IDEzOS42NzExNjYgDQpMIDMyNi4wNTYzNDYgMTQwLjk1NTIzOSANCkwgMzMyLjY2OTE4NiAxNDAuOTU1MjM5IA0KTCAzMzIuNjY5MTg2IDEzOS42NzExNjYgDQpMIDMzMy40NjIwNDYgMTM5LjY3MTE2NiANCkwgMzMzLjQ2MjA0NiAxNDAuOTU1MjM5IA0KTCAzMzYuNzY2MTUxIDE0MC45NTUyMzkgDQpMIDMzNi43NjYxNTEgMTQyLjIzOTMxMyANCkwgMzM2Ljg3OTM3MSAxNDIuMjM5MzEzIA0KTCAzMzYuODc5MzcxIDE0My41MjMzODcgDQpMIDMzNy45NDgzMzQgMTQzLjUyMzM4NyANCkwgMzM3Ljk0ODMzNCAxNDQuODA3NDYgDQpMIDMzOS41OTA2MTUgMTQ0LjgwNzQ2IA0KTCAzMzkuNTkwNjE1IDE0My41MjMzODcgDQpMIDM0NC43Njg5MzcgMTQzLjUyMzM4NyANCkwgMzQ0Ljc2ODkzNyAxNDQuODA3NDYgDQpMIDM0OC43MDk3OTQgMTQ0LjgwNzQ2IA0KTCAzNDguNzA5Nzk0IDE0My41MjMzODcgDQpMIDM1MC44MzA2MzggMTQzLjUyMzM4NyANCkwgMzUwLjgzMDYzOCAxNDQuODA3NDYgDQpMIDM1OS41NTUxMzYgMTQ0LjgwNzQ2IA0KTCAzNTkuNTY2Mjg5IDE0Ny4zNzU2MDcgDQpMIDM2MS4yMDcyNTYgMTQ3LjM3NTYwNyANCkwgMzYxLjIwNzI1NiAxNDguNjU5NjgxIA0KTCAzNjMuOTE0ODE5IDE0OC42NTk2ODEgDQpMIDM2My45MTQ4MTkgMTQ3LjM3NTYwNyANCkwgMzcxLjIyNzc1MSAxNDcuMzc1NjA3IA0KTCAzNzEuMjI3NzUxIDE0OC42NTk2ODEgDQpMIDM3MS4zNDEwMDMgMTQ4LjY1OTY4MSANCkwgMzcxLjM0MTAwMyAxNDcuMzc1NjA3IA0KTCAzNzEuNDUzMTk3IDE0Ny4zNzU2MDcgDQpMIDM3MS40NTMxOTcgMTQ4LjY1OTY4MSANCkwgMzcyLjQ3ODQ2NSAxNDguNjU5NjgxIA0KTCAzNzIuNDc4NDY1IDE0OS45NDM3NTUgDQpMIDM3My4wNDAwMzQgMTQ5Ljk0Mzc1NSANCkwgMzczLjA0MDAzNCAxNDguNjU5NjgxIA0KTCAzNzQuNTU1MjIyIDE0OC42NTk2ODEgDQpMIDM3NC41NTUyMjIgMTQ5Ljk0Mzc1NSANCkwgMzc3LjEyMDUyIDE0OS45NDM3NTUgDQpMIDM3Ny4xMjA1MiAxNTEuMjI3ODI4IA0KTCAzNzguNzY2NDgxIDE1MS4yMjc4MjggDQpMIDM3OC43NjY0ODEgMTQ5Ljk0Mzc1NSANCkwgMzgyLjY1MjYzMSAxNDkuOTQzNzU1IA0KTCAzODIuNjUyNjMxIDE0OC42NTk2ODEgDQpMIDM4NS4zNTk4MTIgMTQ4LjY1OTY4MSANCkwgMzg1LjM1OTgxMiAxNDkuOTQzNzU1IA0KTCAzODcuMzE0NTc4IDE0OS45NDM3NTUgDQpMIDM4Ny4zMTQ1NzggMTUxLjIyNzgyOCANCkwgMzkwLjUzMTc3MyAxNTEuMjI3ODI4IA0KTCAzOTAuNTMxNzczIDE1Mi41MTE5MDIgDQpMIDM5My42MTQzMzYgMTUyLjUxMTkwMiANCkwgMzkzLjYxNDMzNiAxNTEuMjI3ODI4IA0KTCAzOTcuOTAzNTMgMTUxLjIyNzgyOCANCkwgMzk3LjkwMzUzIDE1Mi41MTE5MDIgDQpMIDM5OC4yODkxOTcgMTUyLjUxMTkwMiANCkwgMzk4LjI4OTE5NyAxNTEuMjI3ODI4IA0KTCAzOTkuMDQ2MTY1IDE1MS4yMjc4MjggDQpMIDM5OS4wNDYxNjUgMTUyLjUxMTkwMiANCkwgNDAxLjk5Nzg5OCAxNTIuNTExOTAyIA0KTCA0MDEuOTk3ODk4IDE1My43OTU5NzUgDQpMIDQwNC40ODAzNjUgMTUzLjc5NTk3NSANCkwgNDA0LjQ4MDM2NSAxNTIuNTExOTAyIA0KTCA0MDUuMDk5OTMgMTUyLjUxMTkwMiANCkwgNDA1LjA5OTkzIDE1My43OTU5NzUgDQpMIDQxMC4zMDU3MzkgMTUzLjc5NTk3NSANCkwgNDEwLjMwNTczOSAxNTUuMDgwMDQ5IA0KTCA0MTAuNzIyNDQ4IDE1NS4wODAwNDkgDQpMIDQxMC43MjI0NDggMTU2LjM2NDEyMyANCkwgNDExLjc2NjY2MSAxNTYuMzY0MTIzIA0KTCA0MTEuNzY2NjYxIDE1NS4wODAwNDkgDQpMIDQxMi4xNTEwOTggMTU1LjA4MDA0OSANCkwgNDEyLjE1MTA5OCAxNTYuMzY0MTIzIA0KTCA0MTMuMjIwMDk2IDE1Ni4zNjQxMjMgDQpMIDQxMy4yMjAwOTYgMTU1LjA4MDA0OSANCkwgNDE3LjY1Mzc4IDE1NS4wODAwNDkgDQpMIDQxNy42NTM3OCAxNTMuNzk1OTc1IA0KTCA0MTguMTM0ODIyIDE1My43OTU5NzUgDQpMIDQxOC4xMzQ4MjIgMTUyLjUxMTkwMiANCkwgNDE4LjcxMDA5MyAxNTIuNTExOTAyIA0KTCA0MTguNzEwMDkzIDE1My43OTU5NzUgDQpMIDQyMC45ODc0NDQgMTUzLjc5NTk3NSANCkwgNDIwLjk4NzQ0NCAxNTUuMDgwMDQ5IA0KTCA0MjQuNTQ0MjM5IDE1NS4wODAwNDkgDQpMIDQyNC41NDQyMzkgMTUzLjc5NTk3NSANCkwgNDI0Ljc0NDc1MyAxNTMuNzk1OTc1IA0KTCA0MjQuNzQ0NzUzIDE1NS4wODAwNDkgDQpMIDQyNi4wNTQ3MyAxNTUuMDgwMDQ5IA0KTCA0MjYuMDU0NzMgMTU2LjM2NDEyMyANCkwgNDI3Ljc3ODk1NyAxNTYuMzY0MTIzIA0KTCA0MjcuNzc4OTU3IDE1NS4wODAwNDkgDQpMIDQzMy4yMzUxOTkgMTU1LjA4MDA0OSANCkwgNDMzLjIzNTE5OSAxNTYuMzY0MTIzIA0KTCA0MzUuMjE5Njg4IDE1Ni4zNjQxMjMgDQpMIDQzNS4yMTk2ODggMTU3LjY0ODE5NiANCkwgNDM3LjI2NzA0IDE1Ny42NDgxOTYgDQpMIDQzNy4yNjcwNCAxNTguOTMyMjcgDQpMIDQzOC43MzA3NDUgMTU4LjkzMjI3IA0KTCA0MzguNzMwNzQ1IDE2MC4yMTYzNDQgDQpMIDQ0MS44OTU0MTggMTYwLjIxNjM0NCANCkwgNDQxLjg5NTQxOCAxNjEuNTAwNDE3IA0KTCA0NDIuNTEzNDk1IDE2MS41MDA0MTcgDQpMIDQ0Mi41MTM0OTUgMTYwLjIxNjM0NCANCkwgNDQ1LjQ2ODczMiAxNjAuMjE2MzQ0IA0KTCA0NDUuNDY4NzMyIDE2MS41MDA0MTcgDQpMIDQ0OS45ODkyMTIgMTYxLjUwMDQxNyANCkwgNDQ5Ljk4OTIxMiAxNjAuMjE2MzQ0IA0KTCA0NTAuNjE1MTE3IDE2MC4yMTYzNDQgDQpMIDQ1MC42MTUxMTcgMTU4LjkzMjI3IA0KTCA0NTMuNzAwOTk4IDE1OC45MzIyNyANCkwgNDUzLjcwMDk5OCAxNTcuNjQ4MTk2IA0KTCA0NTQuNTQ5Mjk4IDE1Ny42NDgxOTYgDQpMIDQ1NC41NDkyOTggMTU2LjM2NDEyMyANCkwgNDU2Ljk4MzA1NSAxNTYuMzY0MTIzIA0KTCA0NTcuMDE5MDY3IDE1My43OTU5NzUgDQpMIDQ1Ny42NTA1NiAxNTMuNzk1OTc1IA0KTCA0NTcuNjUwNTYgMTU1LjA4MDA0OSANCkwgNDYwLjExNjE2MSAxNTUuMDgwMDQ5IA0KTCA0NjAuMTE2MTYxIDE1Ni4zNjQxMjMgDQpMIDQ2MS41Njk4NDcgMTU2LjM2NDEyMyANCkwgNDYxLjU2OTg0NyAxNTcuNjQ4MTk2IA0KTCA0NjQuOTA1OTU1IDE1Ny42NDgxOTYgDQpMIDQ2NC45MDU5NTUgMTU4LjkzMjI3IA0KTCA0NjUuNTA2NTM0IDE1OC45MzIyNyANCkwgNDY1LjUwNjUzNCAxNTcuNjQ4MTk2IA0KTCA0NjYuMTQyMDA5IDE1Ny42NDgxOTYgDQpMIDQ2Ni4xNDIwMDkgMTU4LjkzMjI3IA0KTCA0NjguNTYzNjc4IDE1OC45MzIyNyANCkwgNDY4LjU2MzY3OCAxNjAuMjE2MzQ0IA0KTCA0NjguODcyMzMgMTYwLjIxNjM0NCANCkwgNDY4Ljg3MjMzIDE2MS41MDA0MTcgDQpMIDQ3MC41ODg3ODIgMTYxLjUwMDQxNyANCkwgNDcwLjU4ODc4MiAxNjIuNzg0NDkxIA0KTCA0NzIuOTUyNjM3IDE2Mi43ODQ0OTEgDQpMIDQ3Mi45NTI2MzcgMTY0LjA2ODU2NCANCkwgNDc1LjkwMjA5NSAxNjQuMDY4NTY0IA0KTCA0NzUuOTAyMDk1IDE2Mi43ODQ0OTEgDQpMIDQ3Ni4wODc1NDUgMTYyLjc4NDQ5MSANCkwgNDc2LjA4NzU0NSAxNjQuMDY4NTY0IA0KTCA0NzYuNjg5MzMyIDE2NC4wNjg1NjQgDQpMIDQ3Ni42ODkzMzIgMTY1LjM1MjYzOCANCkwgNDc4LjM3MDQyOSAxNjUuMzUyNjM4IA0KTCA0NzguMzcwNDI5IDE2Ni42MzY3MTIgDQpMIDQ4MS43NDY2ODYgMTY2LjYzNjcxMiANCkwgNDgxLjc0NjY4NiAxNjUuMzUyNjM4IA0KTCA0ODYuNTE5NjI5IDE2NS4zNTI2MzggDQpMIDQ4Ni41MTk2MjkgMTY0LjA2ODU2NCANCkwgNDg5LjQ2MTUwOCAxNjQuMDY4NTY0IA0KTCA0ODkuNDYxNTA4IDE2NS4zNTI2MzggDQpMIDQ5Mi43ODUzNjkgMTY1LjM1MjYzOCANCkwgNDkyLjc5MTIxNyAxNjIuNzg0NDkxIA0KTCA0OTUuMTg4ODQ0IDE2Mi43ODQ0OTEgDQpMIDQ5NS4xODg4NDQgMTY0LjA2ODU2NCANCkwgNTAxLjE3NzMyOSAxNjQuMDY4NTY0IA0KTCA1MDEuMTc3MzI5IDE2NS4zNTI2MzggDQpMIDUwMi44NjIxNzkgMTY1LjM1MjYzOCANCkwgNTAyLjg2MjE3OSAxNjYuNjM2NzEyIA0KTCA1MDQuNDYxMjA2IDE2Ni42MzY3MTIgDQpMIDUwNC40NjEyMDYgMTY3LjkyMDc4NSANCkwgNTA1LjI1NTI5OSAxNjcuOTIwNzg1IA0KTCA1MDUuMjU1Mjk5IDE2OS4yMDQ4NTkgDQpMIDUwNi4zMDQyMzMgMTY5LjIwNDg1OSANCkwgNTA2LjMwNDIzMyAxNjcuOTIwNzg1IA0KTCA1MDYuNTcxNzY3IDE2Ny45MjA3ODUgDQpMIDUwNi41NzE3NjcgMTY5LjIwNDg1OSANCkwgNTA3LjI3Mjk1OSAxNjkuMjA0ODU5IA0KTCA1MDcuMzIyMjUgMTcxLjc3MzAwNiANCkwgNTA5LjI2ODc4OSAxNzEuNzczMDA2IA0KTCA1MDkuMjc1MDc3IDE3NC4zNDExNTMgDQpMIDUxMi41NjYxNyAxNzQuMzQxMTUzIA0KTCA1MTIuNTY2MTcgMTc1LjYyNTIyNyANCkwgNTEzLjMzMDYxMiAxNzUuNjI1MjI3IA0KTCA1MTMuMzMwNjEyIDE3NC4zNDExNTMgDQpMIDUxMy41NDc1NjEgMTc0LjM0MTE1MyANCkwgNTEzLjU0NzU2MSAxNzUuNjI1MjI3IA0KTCA1MTYuOTY4MSAxNzUuNjI1MjI3IA0KTCA1MTYuOTY4MSAxNzYuOTA5MzAxIA0KTCA1MTcuMjM2MzQyIDE3Ni45MDkzMDEgDQpMIDUxNy4yMzYzNDIgMTc4LjE5MzM3NCANCkwgNTIwLjU2NTYzMiAxNzguMTkzMzc0IA0KTCA1MjAuNTY1NjMyIDE3OS40Nzc0NDggDQpMIDUyMS41NTAwOTIgMTc5LjQ3NzQ0OCANCkwgNTIxLjU1MDA5MiAxODAuNzYxNTIxIA0KTCA1MjMuNzMwNTMyIDE4MC43NjE1MjEgDQpMIDUyMy43MzA1MzIgMTgyLjA0NTU5NSANCkwgNTI2LjA1NTM5MiAxODIuMDQ1NTk1IA0KTCA1MjYuMDU1MzkyIDE4My4zMjk2NjkgDQpMIDUyOS41MzcxMTMgMTgzLjMyOTY2OSANCkwgNTI5LjUzNzExMyAxODIuMDQ1NTk1IA0KTCA1MzIuMTMwMzg3IDE4Mi4wNDU1OTUgDQpMIDUzMi4xMzAzODcgMTgzLjMyOTY2OSANCkwgNTM0LjE5Mjk2IDE4My4zMjk2NjkgDQpMIDUzNC4xOTI5NiAxODQuNjEzNzQyIA0KTCA1MzUuMTExODk0IDE4NC42MTM3NDIgDQpMIDUzNS4xMTE4OTQgMTg1Ljg5NzgxNiANCkwgNTM1LjI4MDE0OCAxODUuODk3ODE2IA0KTCA1MzUuMjgwMTQ4IDE4Ny4xODE4OSANCkwgNTQyLjMyNjcyNSAxODcuMTgxODkgDQpMIDU0Mi4zMjY3MjUgMTg4LjQ2NTk2MyANCkwgNTQzLjQ1OTE3OSAxODguNDY1OTYzIA0KTCA1NDMuNDU5MTc5IDE4OS43NTAwMzcgDQpMIDU0Ni4zNTY5NzEgMTg5Ljc1MDAzNyANCkwgNTQ2LjM1Njk3MSAxOTEuMDM0MTEgDQpMIDU0Ny40OTIwMzkgMTkxLjAzNDExIA0KTCA1NDcuNDkyMDM5IDE5Mi4zMTgxODQgDQpMIDU0Ny45MDM2ODQgMTkyLjMxODE4NCANCkwgNTQ3LjkwMzY4NCAxOTMuNjAyMjU4IA0KTCA1NDkuMDA1OTY1IDE5My42MDIyNTggDQpMIDU0OS4wMDU5NjUgMTk0Ljg4NjMzMSANCkwgNTUzLjkxNTMyMiAxOTQuODg2MzMxIA0KTCA1NTMuOTE1MzIyIDE5My42MDIyNTggDQpMIDU2My40MTcwMjcgMTkzLjYwMjI1OCANCkwgNTYzLjQxNzAyNyAxOTQuODg2MzMxIA0KTCA2NTYuNDk2IDE5NC44ODYzMzEgDQpMIDY1Ni40OTYgMTk0Ljg4NjMzMSANCiIgY2xpcC1wYXRoPSJ1cmwoI3BhMTRkMWI5ODYzKSIgc3R5bGU9ImZpbGw6IG5vbmU7IHN0cm9rZTogIzE0NjY0Yjsgc3Ryb2tlLXdpZHRoOiAyLjQ7IHN0cm9rZS1saW5lY2FwOiBzcXVhcmUiLz4NCiAgIDwvZz4NCiAgIDxnIGlkPSJsaW5lMmRfMjAiPg0KICAgIDxwYXRoIGQ9Ik0gNzQuNDQ4IDE4OS4xMDggDQpMIDE4Ni4wODI5NTMgMTg5LjEwOCANCkwgMTg2LjA4Mjk1MyAxODcuNzQ4ODgzIA0KTCAxODYuODI2NzE2IDE4Ny43NDg4ODMgDQpMIDE4Ni44MjY3MTYgMTg2LjM4OTc2NiANCkwgMTkwLjI5MTk2OSAxODYuMzg5NzY2IA0KTCAxOTAuMjkxOTY5IDE4NS4wMzA2NDkgDQpMIDE5Mi45MjI3MDUgMTg1LjAzMDY0OSANCkwgMTkyLjkyMjcwNSAxODMuNjcxNTMyIA0KTCAxOTMuNDQ4MDU1IDE4My42NzE1MzIgDQpMIDE5My40NDgwNTUgMTgyLjMxMjQxNiANCkwgMTk0Ljg0OTM4OCAxODIuMzEyNDE2IA0KTCAxOTQuODQ5Mzg4IDE4MC45NTMyOTkgDQpMIDE5NS41OTIzNjMgMTgwLjk1MzI5OSANCkwgMTk1LjU5MjM2MyAxNzkuNTk0MTgyIA0KTCAxOTYuODY3MzgxIDE3OS41OTQxODIgDQpMIDE5Ni44NjczODEgMTc4LjIzNTA2NSANCkwgMTk3LjA4NTU1MiAxNzguMjM1MDY1IA0KTCAxOTcuMDg1NTUyIDE3OS40NTE5NDkgDQpMIDE5OC45NzgxOTYgMTc5LjQ1MTk0OSANCkwgMTk4Ljk3ODE5NiAxNzguMDkyODMyIA0KTCAyMDIuMDI3MzQ2IDE3OC4wOTI4MzIgDQpMIDIwMi4wMjczNDYgMTc2LjczMzcxNSANCkwgMjAyLjM4MDU0NCAxNzYuNzMzNzE1IA0KTCAyMDIuMzgwNTQ0IDE3NS4zNzQ1OTggDQpMIDIwMy41NDc5MTkgMTc1LjM3NDU5OCANCkwgMjAzLjU0NzkxOSAxNzQuMDE1NDgxIA0KTCAyMDMuNzA5NDY5IDE3NC4wMTU0ODEgDQpMIDIwMy43MDk0NjkgMTcyLjY1NjM2NCANCkwgMjA0LjgwMDA2IDE3Mi42NTYzNjQgDQpMIDIwNC44MDAwNiAxNzEuMjk3MjQ3IA0KTCAyMDUuNjA5NTUyIDE3MS4yOTcyNDcgDQpMIDIwNS42MDk1NTIgMTY5LjkzODEzIA0KTCAyMDUuODM0MDU3IDE2OS45MzgxMyANCkwgMjA1LjgzNDA1NyAxNjguNTc5MDE0IA0KTCAyMDcuMjcwMjA5IDE2OC41NzkwMTQgDQpMIDIwNy4yNzAyMDkgMTY3LjIxOTg5NyANCkwgMjA4LjM0NjU0IDE2Ny4yMTk4OTcgDQpMIDIwOC4zNDY1NCAxNjUuODYwNzggDQpMIDIxMi41NTA4MjIgMTY1Ljg2MDc4IA0KTCAyMTIuNTUwODIyIDE2NC41MDE2NjMgDQpMIDIxMy44MDQ1MTYgMTY0LjUwMTY2MyANCkwgMjEzLjgwNDUxNiAxNjUuNzE4NTQ3IA0KTCAyMTUuMDE3ODM0IDE2NS43MTg1NDcgDQpMIDIxNS4wMTc4MzQgMTY0LjM1OTQzIA0KTCAyMTUuMTY5MjMgMTY0LjM1OTQzIA0KTCAyMTUuMTY5MjMgMTYzLjAwMDMxMyANCkwgMjE1Ljg2NDExMiAxNjMuMDAwMzEzIA0KTCAyMTUuODY0MTEyIDE2NC4yMTcxOTcgDQpMIDIxOC44MjM4MTkgMTY0LjIxNzE5NyANCkwgMjE4LjgyMzgxOSAxNjIuODU4MDggDQpMIDIxOS43MDE3NTEgMTYyLjg1ODA4IA0KTCAyMTkuNzAxNzUxIDE2MS40OTg5NjMgDQpMIDIyMi4zOTg0MDEgMTYxLjQ5ODk2MyANCkwgMjIyLjM5ODQwMSAxNjAuMTM5ODQ2IA0KTCAyMjMuNjE4NDY5IDE2MC4xMzk4NDYgDQpMIDIyMy42MTg0NjkgMTU4Ljc4MDcyOSANCkwgMjI1LjI3MjI4NCAxNTguNzgwNzI5IA0KTCAyMjUuMjcyMjg0IDE1Ny40MjE2MTIgDQpMIDIyNy41MjA2MzkgMTU3LjQyMTYxMiANCkwgMjI3LjUyMDYzOSAxNTYuMDYyNDk1IA0KTCAyMzQuMzAwNjMyIDE1Ni4wNjI0OTUgDQpMIDIzNC4zMDA2MzIgMTU0LjcwMzM3OCANCkwgMjM5LjQ1MTEzNSAxNTQuNzAzMzc4IA0KTCAyMzkuNDUxMTM1IDE1My4zNDQyNjIgDQpMIDI0Mi4wMTc5MTkgMTUzLjM0NDI2MiANCkwgMjQyLjAxNzkxOSAxNTEuOTg1MTQ1IA0KTCAyNDIuMjcxMzIxIDE1MS45ODUxNDUgDQpMIDI0Mi4yNzEzMjEgMTUwLjYyNjAyOCANCkwgMjQzLjAxNjk0OCAxNTAuNjI2MDI4IA0KTCAyNDMuMDE2OTQ4IDE1MS44NDI5MTIgDQpMIDI1Mi41OTE0NzYgMTUxLjg0MjkxMiANCkwgMjUyLjU5MTQ3NiAxNTAuNDgzNzk1IA0KTCAyNTUuMzU3MjE0IDE1MC40ODM3OTUgDQpMIDI1NS4zNTcyMTQgMTUxLjcwMDY3OCANCkwgMjU2LjI3NzE3OSAxNTEuNzAwNjc4IA0KTCAyNTYuMjc3MTc5IDE1Mi45MTc1NjIgDQpMIDI1Ny4zNjg3ODcgMTUyLjkxNzU2MiANCkwgMjU3LjM2ODc4NyAxNTEuNTU4NDQ1IA0KTCAyNjQuNDk5MTEgMTUxLjU1ODQ0NSANCkwgMjY0LjQ5OTExIDE1Mi43NzUzMjkgDQpMIDI2OC4yNzkwNCAxNTIuNzc1MzI5IA0KTCAyNjguMjc5MDQgMTUzLjk5MjIxMyANCkwgMjcxLjE5NTMxNiAxNTMuOTkyMjEzIA0KTCAyNzEuMTk1MzE2IDE1Mi42MzMwOTYgDQpMIDI3Mi45NjI2MDggMTUyLjYzMzA5NiANCkwgMjcyLjk2MjYwOCAxNTEuMjczOTc5IA0KTCAyNzUuMjQ5MjYxIDE1MS4yNzM5NzkgDQpMIDI3NS4yNDkyNjEgMTQ5LjkxNDg2MiANCkwgMjg5LjE4OTYxNSAxNDkuOTE0ODYyIA0KTCAyODkuMTg5NjE1IDE0OC41NTU3NDUgDQpMIDI5OS4zNTcyNTMgMTQ4LjU1NTc0NSANCkwgMjk5LjM1NzI1MyAxNDcuMTk2NjI4IA0KTCAzMDAuMzIwMDE5IDE0Ny4xOTY2MjggDQpMIDMwMC4zMjAwMTkgMTQ1LjgzNzUxMSANCkwgMzAxLjAxODgwNyAxNDUuODM3NTExIA0KTCAzMDEuMDE4ODA3IDE0NC40NzgzOTQgDQpMIDMxMC4yNjcxMjkgMTQ0LjQ3ODM5NCANCkwgMzEwLjI2NzEyOSAxNDMuMTE5Mjc4IA0KTCAzMTIuODY3OTAyIDE0My4xMTkyNzggDQpMIDMxMi44Njc5MDIgMTQxLjc2MDE2MSANCkwgMzE4LjQ2ODc2NyAxNDEuNzYwMTYxIA0KTCAzMTguNDY4NzY3IDE0MC40MDEwNDQgDQpMIDMyMi41NzQzNzMgMTQwLjQwMTA0NCANCkwgMzIyLjU3NDM3MyAxNDEuNjE3OTI4IA0KTCAzMjYuMDU2MzQ2IDE0MS42MTc5MjggDQpMIDMyNi4wNTYzNDYgMTQyLjgzNDgxMSANCkwgMzMyLjY2OTE4NiAxNDIuODM0ODExIA0KTCAzMzIuNjY5MTg2IDE0MS40NzU2OTQgDQpMIDMzMy40NjIwNDYgMTQxLjQ3NTY5NCANCkwgMzMzLjQ2MjA0NiAxNDIuNjkyNTc4IA0KTCAzMzYuNzY2MTUxIDE0Mi42OTI1NzggDQpMIDMzNi43NjYxNTEgMTQzLjkwOTQ2MiANCkwgMzM2Ljg3OTM3MSAxNDMuOTA5NDYyIA0KTCAzMzYuODc5MzcxIDE0NS4xMjYzNDYgDQpMIDMzNy45NDgzMzQgMTQ1LjEyNjM0NiANCkwgMzM3Ljk0ODMzNCAxNDYuMzQzMjI5IA0KTCAzMzkuNTkwNjE1IDE0Ni4zNDMyMjkgDQpMIDMzOS41OTA2MTUgMTQ0Ljk4NDExMiANCkwgMzQ0Ljc2ODkzNyAxNDQuOTg0MTEyIA0KTCAzNDQuNzY4OTM3IDE0Ni4yMDA5OTYgDQpMIDM0OC43MDk3OTQgMTQ2LjIwMDk5NiANCkwgMzQ4LjcwOTc5NCAxNDQuODQxODc5IA0KTCAzNTAuODMwNjM4IDE0NC44NDE4NzkgDQpMIDM1MC44MzA2MzggMTQ2LjA1ODc2MyANCkwgMzU5LjU1NTEzNiAxNDYuMDU4NzYzIA0KTCAzNTkuNTY2Mjg5IDE0OC40OTI1MyANCkwgMzYxLjIwNzI1NiAxNDguNDkyNTMgDQpMIDM2MS4yMDcyNTYgMTQ5LjcwOTQxNCANCkwgMzYzLjkxNDgxOSAxNDkuNzA5NDE0IA0KTCAzNjMuOTE0ODE5IDE0OC4zNTAyOTcgDQpMIDM3MS4yMjc3NTEgMTQ4LjM1MDI5NyANCkwgMzcxLjIyNzc1MSAxNDkuNTY3MTgxIA0KTCAzNzEuMzQxMDAzIDE0OS41NjcxODEgDQpMIDM3MS4zNDEwMDMgMTQ4LjIwODA2NCANCkwgMzcxLjQ1MzE5NyAxNDguMjA4MDY0IA0KTCAzNzEuNDUzMTk3IDE0OS40MjQ5NDggDQpMIDM3Mi40Nzg0NjUgMTQ5LjQyNDk0OCANCkwgMzcyLjQ3ODQ2NSAxNTAuNjQxODMxIA0KTCAzNzMuMDQwMDM0IDE1MC42NDE4MzEgDQpMIDM3My4wNDAwMzQgMTQ5LjI4MjcxNSANCkwgMzc0LjU1NTIyMiAxNDkuMjgyNzE1IA0KTCAzNzQuNTU1MjIyIDE1MC40OTk1OTggDQpMIDM3Ny4xMjA1MiAxNTAuNDk5NTk4IA0KTCAzNzcuMTIwNTIgMTUxLjcxNjQ4MiANCkwgMzc4Ljc2NjQ4MSAxNTEuNzE2NDgyIA0KTCAzNzguNzY2NDgxIDE1MC4zNTczNjUgDQpMIDM4Mi42NTI2MzEgMTUwLjM1NzM2NSANCkwgMzgyLjY1MjYzMSAxNDguOTk4MjQ4IA0KTCAzODUuMzU5ODEyIDE0OC45OTgyNDggDQpMIDM4NS4zNTk4MTIgMTUwLjIxNTEzMiANCkwgMzg3LjMxNDU3OCAxNTAuMjE1MTMyIA0KTCAzODcuMzE0NTc4IDE1MS40MzIwMTYgDQpMIDM5MC41MzE3NzMgMTUxLjQzMjAxNiANCkwgMzkwLjUzMTc3MyAxNTIuNjQ4ODk5IA0KTCAzOTMuNjE0MzM2IDE1Mi42NDg4OTkgDQpMIDM5My42MTQzMzYgMTUxLjI4OTc4MyANCkwgMzk3LjkwMzUzIDE1MS4yODk3ODMgDQpMIDM5Ny45MDM1MyAxNTIuNTA2NjY2IA0KTCAzOTguMjg5MTk3IDE1Mi41MDY2NjYgDQpMIDM5OC4yODkxOTcgMTUxLjE0NzU0OSANCkwgMzk5LjA0NjE2NSAxNTEuMTQ3NTQ5IA0KTCAzOTkuMDQ2MTY1IDE1Mi4zNjQ0MzMgDQpMIDQwMS45OTc4OTggMTUyLjM2NDQzMyANCkwgNDAxLjk5Nzg5OCAxNTMuNTgxMzE3IA0KTCA0MDQuNDgwMzY1IDE1My41ODEzMTcgDQpMIDQwNC40ODAzNjUgMTUyLjIyMjIgDQpMIDQwNS4wOTk5MyAxNTIuMjIyMiANCkwgNDA1LjA5OTkzIDE1My40MzkwODQgDQpMIDQxMC4zMDU3MzkgMTUzLjQzOTA4NCANCkwgNDEwLjMwNTczOSAxNTQuNjU1OTY3IA0KTCA0MTAuNzIyNDQ4IDE1NC42NTU5NjcgDQpMIDQxMC43MjI0NDggMTU1Ljg3Mjg1MSANCkwgNDExLjc2NjY2MSAxNTUuODcyODUxIA0KTCA0MTEuNzY2NjYxIDE1NC41MTM3MzQgDQpMIDQxMi4xNTEwOTggMTU0LjUxMzczNCANCkwgNDEyLjE1MTA5OCAxNTUuNzMwNjE4IA0KTCA0MTMuMjIwMDk2IDE1NS43MzA2MTggDQpMIDQxMy4yMjAwOTYgMTU0LjM3MTUwMSANCkwgNDE3LjY1Mzc4IDE1NC4zNzE1MDEgDQpMIDQxNy42NTM3OCAxNTMuMDEyMzg0IA0KTCA0MTguMTM0ODIyIDE1My4wMTIzODQgDQpMIDQxOC4xMzQ4MjIgMTUxLjY1MzI2NyANCkwgNDE4LjcxMDA5MyAxNTEuNjUzMjY3IA0KTCA0MTguNzEwMDkzIDE1Mi44NzAxNTEgDQpMIDQyMC45ODc0NDQgMTUyLjg3MDE1MSANCkwgNDIwLjk4NzQ0NCAxNTQuMDg3MDM1IA0KTCA0MjQuNTQ0MjM5IDE1NC4wODcwMzUgDQpMIDQyNC41NDQyMzkgMTUyLjcyNzkxOCANCkwgNDI0Ljc0NDc1MyAxNTIuNzI3OTE4IA0KTCA0MjQuNzQ0NzUzIDE1My45NDQ4MDIgDQpMIDQyNi4wNTQ3MyAxNTMuOTQ0ODAyIA0KTCA0MjYuMDU0NzMgMTU1LjE2MTY4NSANCkwgNDI3Ljc3ODk1NyAxNTUuMTYxNjg1IA0KTCA0MjcuNzc4OTU3IDE1My44MDI1NjggDQpMIDQzMy4yMzUxOTkgMTUzLjgwMjU2OCANCkwgNDMzLjIzNTE5OSAxNTUuMDE5NDUyIA0KTCA0MzUuMjE5Njg4IDE1NS4wMTk0NTIgDQpMIDQzNS4yMTk2ODggMTU2LjIzNjMzNiANCkwgNDM3LjI2NzA0IDE1Ni4yMzYzMzYgDQpMIDQzNy4yNjcwNCAxNTcuNDUzMjIgDQpMIDQzOC43MzA3NDUgMTU3LjQ1MzIyIA0KTCA0MzguNzMwNzQ1IDE1OC42NzAxMDMgDQpMIDQ0MS44OTU0MTggMTU4LjY3MDEwMyANCkwgNDQxLjg5NTQxOCAxNTkuODg2OTg3IA0KTCA0NDIuNTEzNDk1IDE1OS44ODY5ODcgDQpMIDQ0Mi41MTM0OTUgMTU4LjUyNzg3IA0KTCA0NDUuNDY4NzMyIDE1OC41Mjc4NyANCkwgNDQ1LjQ2ODczMiAxNTkuNzQ0NzU0IA0KTCA0NDkuOTg5MjEyIDE1OS43NDQ3NTQgDQpMIDQ0OS45ODkyMTIgMTU4LjM4NTYzNyANCkwgNDUwLjYxNTExNyAxNTguMzg1NjM3IA0KTCA0NTAuNjE1MTE3IDE1Ny4wMjY1MiANCkwgNDUzLjcwMDk5OCAxNTcuMDI2NTIgDQpMIDQ1My43MDA5OTggMTU1LjY2NzQwMyANCkwgNDU0LjU0OTI5OCAxNTUuNjY3NDAzIA0KTCA0NTQuNTQ5Mjk4IDE1NC4zMDgyODYgDQpMIDQ1Ni45ODMwNTUgMTU0LjMwODI4NiANCkwgNDU3LjAxOTA2NyAxNTEuNTkwMDUzIA0KTCA0NTcuNjUwNTYgMTUxLjU5MDA1MyANCkwgNDU3LjY1MDU2IDE1Mi44MDY5MzYgDQpMIDQ2MC4xMTYxNjEgMTUyLjgwNjkzNiANCkwgNDYwLjExNjE2MSAxNTQuMDIzODIgDQpMIDQ2MS41Njk4NDcgMTU0LjAyMzgyIA0KTCA0NjEuNTY5ODQ3IDE1NS4yNDA3MDQgDQpMIDQ2NC45MDU5NTUgMTU1LjI0MDcwNCANCkwgNDY0LjkwNTk1NSAxNTYuNDU3NTg3IA0KTCA0NjUuNTA2NTM0IDE1Ni40NTc1ODcgDQpMIDQ2NS41MDY1MzQgMTU1LjA5ODQ3MSANCkwgNDY2LjE0MjAwOSAxNTUuMDk4NDcxIA0KTCA0NjYuMTQyMDA5IDE1Ni4zMTUzNTQgDQpMIDQ2OC41NjM2NzggMTU2LjMxNTM1NCANCkwgNDY4LjU2MzY3OCAxNTcuNTMyMjM4IA0KTCA0NjguODcyMzMgMTU3LjUzMjIzOCANCkwgNDY4Ljg3MjMzIDE1OC43NDkxMjIgDQpMIDQ3MC41ODg3ODIgMTU4Ljc0OTEyMiANCkwgNDcwLjU4ODc4MiAxNTkuOTY2MDA1IA0KTCA0NzIuOTUyNjM3IDE1OS45NjYwMDUgDQpMIDQ3Mi45NTI2MzcgMTYxLjE4Mjg4OSANCkwgNDc1LjkwMjA5NSAxNjEuMTgyODg5IA0KTCA0NzUuOTAyMDk1IDE1OS44MjM3NzIgDQpMIDQ3Ni4wODc1NDUgMTU5LjgyMzc3MiANCkwgNDc2LjA4NzU0NSAxNjEuMDQwNjU2IA0KTCA0NzYuNjg5MzMyIDE2MS4wNDA2NTYgDQpMIDQ3Ni42ODkzMzIgMTYyLjI1NzU0IA0KTCA0NzguMzcwNDI5IDE2Mi4yNTc1NCANCkwgNDc4LjM3MDQyOSAxNjMuNDc0NDIzIA0KTCA0ODEuNzQ2Njg2IDE2My40NzQ0MjMgDQpMIDQ4MS43NDY2ODYgMTYyLjExNTMwNyANCkwgNDg2LjUxOTYyOSAxNjIuMTE1MzA3IA0KTCA0ODYuNTE5NjI5IDE2MC43NTYxOSANCkwgNDg5LjQ2MTUwOCAxNjAuNzU2MTkgDQpMIDQ4OS40NjE1MDggMTYxLjk3MzA3MyANCkwgNDkyLjc4NTM2OSAxNjEuOTczMDczIA0KTCA0OTIuNzkxMjE3IDE1OS4yNTQ4NCANCkwgNDk1LjE4ODg0NCAxNTkuMjU0ODQgDQpMIDQ5NS4xODg4NDQgMTYwLjQ3MTcyMyANCkwgNTAxLjE3NzMyOSAxNjAuNDcxNzIzIA0KTCA1MDEuMTc3MzI5IDE2MS42ODg2MDcgDQpMIDUwMi44NjIxNzkgMTYxLjY4ODYwNyANCkwgNTAyLjg2MjE3OSAxNjIuOTA1NDkxIA0KTCA1MDQuNDYxMjA2IDE2Mi45MDU0OTEgDQpMIDUwNC40NjEyMDYgMTY0LjEyMjM3NSANCkwgNTA1LjI1NTI5OSAxNjQuMTIyMzc1IA0KTCA1MDUuMjU1Mjk5IDE2NS4zMzkyNTggDQpMIDUwNi4zMDQyMzMgMTY1LjMzOTI1OCANCkwgNTA2LjMwNDIzMyAxNjMuOTgwMTQxIA0KTCA1MDYuNTcxNzY3IDE2My45ODAxNDEgDQpMIDUwNi41NzE3NjcgMTY1LjE5NzAyNSANCkwgNTA3LjI3Mjk1OSAxNjUuMTk3MDI1IA0KTCA1MDcuMzIyMjUgMTY3LjYzMDc5MyANCkwgNTA5LjI2ODc4OSAxNjcuNjMwNzkzIA0KTCA1MDkuMjc1MDc3IDE3MC4wNjQ1NiANCkwgNTEyLjU2NjE3IDE3MC4wNjQ1NiANCkwgNTEyLjU2NjE3IDE3MS4yODE0NDQgDQpMIDUxMy4zMzA2MTIgMTcxLjI4MTQ0NCANCkwgNTEzLjMzMDYxMiAxNjkuOTIyMzI3IA0KTCA1MTMuNTQ3NTYxIDE2OS45MjIzMjcgDQpMIDUxMy41NDc1NjEgMTcxLjEzOTIxMSANCkwgNTE2Ljk2ODEgMTcxLjEzOTIxMSANCkwgNTE2Ljk2ODEgMTcyLjM1NjA5NCANCkwgNTE3LjIzNjM0MiAxNzIuMzU2MDk0IA0KTCA1MTcuMjM2MzQyIDE3My41NzI5NzggDQpMIDUyMC41NjU2MzIgMTczLjU3Mjk3OCANCkwgNTIwLjU2NTYzMiAxNzQuNzg5ODYyIA0KTCA1MjEuNTUwMDkyIDE3NC43ODk4NjIgDQpMIDUyMS41NTAwOTIgMTc2LjAwNjc0NSANCkwgNTIzLjczMDUzMiAxNzYuMDA2NzQ1IA0KTCA1MjMuNzMwNTMyIDE3Ny4yMjM2MjkgDQpMIDUyNi4wNTUzOTIgMTc3LjIyMzYyOSANCkwgNTI2LjA1NTM5MiAxNzguNDQwNTEzIA0KTCA1MjkuNTM3MTEzIDE3OC40NDA1MTMgDQpMIDUyOS41MzcxMTMgMTc3LjA4MTM5NiANCkwgNTMyLjEzMDM4NyAxNzcuMDgxMzk2IA0KTCA1MzIuMTMwMzg3IDE3OC4yOTgyOCANCkwgNTM0LjE5Mjk2IDE3OC4yOTgyOCANCkwgNTM0LjE5Mjk2IDE3OS41MTUxNjMgDQpMIDUzNS4xMTE4OTQgMTc5LjUxNTE2MyANCkwgNTM1LjExMTg5NCAxODAuNzMyMDQ3IA0KTCA1MzUuMjgwMTQ4IDE4MC43MzIwNDcgDQpMIDUzNS4yODAxNDggMTgxLjk0ODkzMSANCkwgNTQyLjMyNjcyNSAxODEuOTQ4OTMxIA0KTCA1NDIuMzI2NzI1IDE4My4xNjU4MTUgDQpMIDU0My40NTkxNzkgMTgzLjE2NTgxNSANCkwgNTQzLjQ1OTE3OSAxODQuMzgyNjk4IA0KTCA1NDYuMzU2OTcxIDE4NC4zODI2OTggDQpMIDU0Ni4zNTY5NzEgMTg1LjU5OTU4MiANCkwgNTQ3LjQ5MjAzOSAxODUuNTk5NTgyIA0KTCA1NDcuNDkyMDM5IDE4Ni44MTY0NjYgDQpMIDU0Ny45MDM2ODQgMTg2LjgxNjQ2NiANCkwgNTQ3LjkwMzY4NCAxODguMDMzMzQ5IA0KTCA1NDkuMDA1OTY1IDE4OC4wMzMzNDkgDQpMIDU0OS4wMDU5NjUgMTg5LjI1MDIzMyANCkwgNTUzLjkxNTMyMiAxODkuMjUwMjMzIA0KTCA1NTMuOTE1MzIyIDE4Ny44OTExMTYgDQpMIDU2My40MTcwMjcgMTg3Ljg5MTExNiANCkwgNTYzLjQxNzAyNyAxODkuMTA4IA0KTCA2NTYuNDk2IDE4OS4xMDggDQpMIDY1Ni40OTYgMTg5LjEwOCANCiIgY2xpcC1wYXRoPSJ1cmwoI3BhMTRkMWI5ODYzKSIgc3R5bGU9ImZpbGw6IG5vbmU7IHN0cm9rZS1kYXNoYXJyYXk6IDYuNjYsMi44ODsgc3Ryb2tlLWRhc2hvZmZzZXQ6IDA7IHN0cm9rZTogIzRhNGE4Nzsgc3Ryb2tlLXdpZHRoOiAxLjgiLz4NCiAgIDwvZz4NCiAgIDxnIGlkPSJsaW5lMmRfMjEiPg0KICAgIDxwYXRoIGQ9Ik0gNzQuNDQ4IDE4My4zMjk2NjkgDQpMIDY1Ni40OTYgMTgzLjMyOTY2OSANCiIgY2xpcC1wYXRoPSJ1cmwoI3BhMTRkMWI5ODYzKSIgc3R5bGU9ImZpbGw6IG5vbmU7IHN0cm9rZS1kYXNoYXJyYXk6IDEuOCwyLjk3OyBzdHJva2UtZGFzaG9mZnNldDogMDsgc3Ryb2tlOiAjOGI2MzQyOyBzdHJva2Utd2lkdGg6IDEuOCIvPg0KICAgPC9nPg0KICAgPGcgaWQ9ImxpbmUyZF8yMiI+DQogICAgPHBhdGggZD0iTSAzNjUuNDcyIDI5My43NiANCkwgMzY1LjQ3MiA4NC40NTYgDQoiIGNsaXAtcGF0aD0idXJsKCNwYTE0ZDFiOTg2MykiIHN0eWxlPSJmaWxsOiBub25lOyBzdHJva2U6ICNhY2EzOTY7IHN0cm9rZS1saW5lY2FwOiBzcXVhcmUiLz4NCiAgIDwvZz4NCiAgIDxnIGlkPSJwYXRjaF8zIj4NCiAgICA8cGF0aCBkPSJNIDc0LjQ0OCAyOTMuNzYgDQpMIDc0LjQ0OCA4NC40NTYgDQoiIHN0eWxlPSJmaWxsOiBub25lOyBzdHJva2U6ICMwMDAwMDA7IHN0cm9rZS13aWR0aDogMC44OyBzdHJva2UtbGluZWpvaW46IG1pdGVyOyBzdHJva2UtbGluZWNhcDogc3F1YXJlIi8+DQogICA8L2c+DQogICA8ZyBpZD0icGF0Y2hfNCI+DQogICAgPHBhdGggZD0iTSA3NC40NDggMjkzLjc2IA0KTCA2NTYuNDk2IDI5My43NiANCiIgc3R5bGU9ImZpbGw6IG5vbmU7IHN0cm9rZTogIzAwMDAwMDsgc3Ryb2tlLXdpZHRoOiAwLjg7IHN0cm9rZS1saW5lam9pbjogbWl0ZXI7IHN0cm9rZS1saW5lY2FwOiBzcXVhcmUiLz4NCiAgIDwvZz4NCiAgIDxnIGlkPSJQYXRoQ29sbGVjdGlvbl8xIj4NCiAgICA8ZGVmcz4NCiAgICAgPHBhdGggaWQ9Im02NGVmYmFiNDRhIiBkPSJNIDAgMyANCkMgMC43OTU2MDkgMyAxLjU1ODc0IDIuNjgzOTAxIDIuMTIxMzIgMi4xMjEzMiANCkMgMi42ODM5MDEgMS41NTg3NCAzIDAuNzk1NjA5IDMgMCANCkMgMyAtMC43OTU2MDkgMi42ODM5MDEgLTEuNTU4NzQgMi4xMjEzMiAtMi4xMjEzMiANCkMgMS41NTg3NCAtMi42ODM5MDEgMC43OTU2MDkgLTMgMCAtMyANCkMgLTAuNzk1NjA5IC0zIC0xLjU1ODc0IC0yLjY4MzkwMSAtMi4xMjEzMiAtMi4xMjEzMiANCkMgLTIuNjgzOTAxIC0xLjU1ODc0IC0zIC0wLjc5NTYwOSAtMyAwIA0KQyAtMyAwLjc5NTYwOSAtMi42ODM5MDEgMS41NTg3NCAtMi4xMjEzMiAyLjEyMTMyIA0KQyAtMS41NTg3NCAyLjY4MzkwMSAtMC43OTU2MDkgMyAwIDMgDQp6DQoiIHN0eWxlPSJzdHJva2U6ICMxNDY2NGIiLz4NCiAgICA8L2RlZnM+DQogICAgPGcgY2xpcC1wYXRoPSJ1cmwoI3BhMTRkMWI5ODYzKSI+DQogICAgIDx1c2UgeGxpbms6aHJlZj0iI202NGVmYmFiNDRhIiB4PSIzNjUuNDcyIiB5PSIxNDcuMzc1NjA3IiBzdHlsZT0iZmlsbDogIzE0NjY0Yjsgc3Ryb2tlOiAjMTQ2NjRiIi8+DQogICAgPC9nPg0KICAgPC9nPg0KICAgPGcgaWQ9ImxlZ2VuZF8xIj4NCiAgICA8ZyBpZD0ibGluZTJkXzIzIj4NCiAgICAgPHBhdGggZD0iTSAxNzYuMTg1ODI4IDk2LjI0NDU5NCANCkwgMTc2LjE4NTgyOCA5Ni4yNDQ1OTQgDQpMIDE4NS4xODU4MjggOTYuMjQ0NTk0IA0KTCAxODUuMTg1ODI4IDk2LjI0NDU5NCANCkwgMTk0LjE4NTgyOCA5Ni4yNDQ1OTQgDQoiIHN0eWxlPSJmaWxsOiBub25lOyBzdHJva2U6ICMxNDY2NGI7IHN0cm9rZS13aWR0aDogMi40OyBzdHJva2UtbGluZWNhcDogc3F1YXJlIi8+DQogICAgPC9nPg0KICAgIDxnIGlkPSJ0ZXh0XzE1Ij4NCiAgICAgPHRleHQgc3R5bGU9ImZvbnQtc2l6ZTogOXB4OyBmb250LWZhbWlseTogJ0RlamFWdSBTYW5zJzsgdGV4dC1hbmNob3I6IHN0YXJ0IiB4PSIyMDEuMzg1ODI4IiB5PSI5OS4zOTQ1OTQiIHRyYW5zZm9ybT0icm90YXRlKC0wIDIwMS4zODU4MjggOTkuMzk0NTk0KSI+QWNjdXJhY3k8L3RleHQ+DQogICAgPC9nPg0KICAgIDxnIGlkPSJsaW5lMmRfMjQiPg0KICAgICA8cGF0aCBkPSJNIDI2MC40NzY0NTMgOTYuMjQ0NTk0IA0KTCAyNjAuNDc2NDUzIDk2LjI0NDU5NCANCkwgMjY5LjQ3NjQ1MyA5Ni4yNDQ1OTQgDQpMIDI2OS40NzY0NTMgOTYuMjQ0NTk0IA0KTCAyNzguNDc2NDUzIDk2LjI0NDU5NCANCiIgc3R5bGU9ImZpbGw6IG5vbmU7IHN0cm9rZS1kYXNoYXJyYXk6IDYuNjYsMi44ODsgc3Ryb2tlLWRhc2hvZmZzZXQ6IDA7IHN0cm9rZTogIzRhNGE4Nzsgc3Ryb2tlLXdpZHRoOiAxLjgiLz4NCiAgICA8L2c+DQogICAgPGcgaWQ9InRleHRfMTYiPg0KICAgICA8dGV4dCBzdHlsZT0iZm9udC1zaXplOiA5cHg7IGZvbnQtZmFtaWx5OiAnRGVqYVZ1IFNhbnMnOyB0ZXh0LWFuY2hvcjogc3RhcnQiIHg9IjI4NS42NzY0NTMiIHk9Ijk5LjM5NDU5NCIgdHJhbnNmb3JtPSJyb3RhdGUoLTAgMjg1LjY3NjQ1MyA5OS4zOTQ1OTQpIj5CYWxhbmNlZCBhY2N1cmFjeTwvdGV4dD4NCiAgICA8L2c+DQogICAgPGcgaWQ9ImxpbmUyZF8yNSI+DQogICAgIDxwYXRoIGQ9Ik0gMzg4Ljc1MzE3MiA5Ni4yNDQ1OTQgDQpMIDM5Ny43NTMxNzIgOTYuMjQ0NTk0IA0KTCA0MDYuNzUzMTcyIDk2LjI0NDU5NCANCiIgc3R5bGU9ImZpbGw6IG5vbmU7IHN0cm9rZS1kYXNoYXJyYXk6IDEuOCwyLjk3OyBzdHJva2UtZGFzaG9mZnNldDogMDsgc3Ryb2tlOiAjOGI2MzQyOyBzdHJva2Utd2lkdGg6IDEuOCIvPg0KICAgIDwvZz4NCiAgICA8ZyBpZD0idGV4dF8xNyI+DQogICAgIDx0ZXh0IHN0eWxlPSJmb250LXNpemU6IDlweDsgZm9udC1mYW1pbHk6ICdEZWphVnUgU2Fucyc7IHRleHQtYW5jaG9yOiBzdGFydCIgeD0iNDEzLjk1MzE3MiIgeT0iOTkuMzk0NTk0IiB0cmFuc2Zvcm09InJvdGF0ZSgtMCA0MTMuOTUzMTcyIDk5LjM5NDU5NCkiPk1ham9yaXR5LWNsYXNzIGJhc2VsaW5lICg1Mi44JSk8L3RleHQ+DQogICAgPC9nPg0KICAgPC9nPg0KICA8L2c+DQogIDxnIGlkPSJ0ZXh0XzE4Ij4NCiAgIDx0ZXh0IHN0eWxlPSJmb250LXdlaWdodDogNzAwOyBmb250LXNpemU6IDIycHg7IGZvbnQtZmFtaWx5OiAnRGVqYVZ1IFNhbnMnOyB0ZXh0LWFuY2hvcjogc3RhcnQ7IGZpbGw6ICMyNzI4MjEiIHg9Ijc0LjQ0OCIgeT0iMzMuMDQ4IiB0cmFuc2Zvcm09InJvdGF0ZSgtMCA3NC40NDggMzMuMDQ4KSI+RmFsbC1oaXN0b3J5IGNsYXNzaWZpY2F0aW9uIGFjY3VyYWN5PC90ZXh0Pg0KICA8L2c+DQogIDxnIGlkPSJ0ZXh0XzE5Ij4NCiAgIDx0ZXh0IHN0eWxlPSJmb250LXNpemU6IDEwLjVweDsgZm9udC1mYW1pbHk6ICdEZWphVnUgU2Fucyc7IHRleHQtYW5jaG9yOiBzdGFydDsgZmlsbDogIzVmNjI1YSIgeD0iNzQuNDQ4IiB5PSI2MC41ODgiIHRyYW5zZm9ybT0icm90YXRlKC0wIDc0LjQ0OCA2MC41ODgpIj5HU1RSSURFIHYxIHwgMTYzIHBhcnRpY2lwYW50cyB8IDUtZm9sZCBjcm9zcy12YWxpZGF0aW9uIHwgRm9vdC1JTVUgZ2FpdCBzdW1tYXJpZXM8L3RleHQ+DQogIDwvZz4NCiAgPGcgaWQ9InRleHRfMjAiPg0KICAgPHRleHQgc3R5bGU9ImZvbnQtc2l6ZTogOS41cHg7IGZvbnQtZmFtaWx5OiAnRGVqYVZ1IFNhbnMnOyB0ZXh0LWFuY2hvcjogc3RhcnQ7IGZpbGw6ICM0MDQxMzgiIHg9Ijc0LjQ0OCIgeT0iMzQ3LjAwNCIgdHJhbnNmb3JtPSJyb3RhdGUoLTAgNzQuNDQ4IDM0Ny4wMDQpIj5BdCBhIDUwJSB0aHJlc2hvbGQ6IDExNC8xNjMgY29ycmVjdCAoNjkuOSUpOyBiYWxhbmNlZCBhY2N1cmFjeSA2OS41JS4gU291cmNlOiBaZW5vZG8gODAwMzQ0MS48L3RleHQ+DQogIDwvZz4NCiA8L2c+DQogPGRlZnM+DQogIDxjbGlwUGF0aCBpZD0icGExNGQxYjk4NjMiPg0KICAgPHJlY3QgeD0iNzQuNDQ4IiB5PSI4NC40NTYiIHdpZHRoPSI1ODIuMDQ4IiBoZWlnaHQ9IjIwOS4zMDQiLz4NCiAgPC9jbGlwUGF0aD4NCiA8L2RlZnM+DQo8L3N2Zz4NCg==" alt="Accuracy by score threshold. At 50%, the model classified 114 of 163 participants correctly, or 69.9%. Balanced accuracy was 69.5% and the majority-class baseline was 52.8%." width="940" height="510">
+            <figcaption>
+              A separate random forest benchmark using foot-sensor gait summaries. Each participant was scored in a fold held out from training. The labels describe reported falls in the year before testing.
+              <a href="https://zenodo.org/records/8003441" target="_blank" rel="noopener noreferrer">View GSTRIDE v1 on Zenodo</a>
+            </figcaption>
+          </figure>
+        </article>
+        <div class="two-column">
+          <article>
+            <h3>7-SESSION HEURISTIC STABILITY</h3>
+            <div class="chart-wrap trend-chart"><canvas id="trend"></canvas><p id="trendFallback" class="chart-fallback">Chart preview unavailable.</p></div>
+          </article>
+          <article>
+            <h3>WALKING HISTORY</h3>
+            <p>Average heuristic stability <b id="avg">--</b></p>
+            <p>Pressure balance <b id="hbal">--</b></p>
+            <p>Sensor-rule events <b id="alerts">--</b></p>
+          </article>
+        </div>
+        <article>
+          <h3>LATEST SYNTHETIC PRESSURE VALUES</h3>
+          <div class="sensor-chips" id="ph"></div>
+        </article>
+        <article>
+          <h3>DEMO EVENT LOG</h3>
+          <div id="events" class="event-log">No events loaded.</div>
+        </article>
+      </section>
+
+      <section id="model-info" class="page technical-page" aria-labelledby="technicalTitle">
+        <div class="technical-header">
+          <div>
+            <div class="eyebrow">SOLEGUARD · TECHNICAL EXPLANATION</div>
+            <h1 id="technicalTitle">HOW THIS RESEARCH DEMO WORKS</h1>
+          </div>
+          <button id="closeInfo" class="secondary-button">← BACK TO DASHBOARD</button>
+        </div>
+
+        <aside class="technical-callout">
+          <strong>Scientific scope</strong>
+          <p>The current AI estimates similarity to GSTRIDE participants with a prior-year fall history. It does not predict when a person will fall.</p>
+        </aside>
+
+        <div class="workflow" aria-label="Model workflow">
+          <div><span>1</span><b>Foot-mounted IMU</b><small>GSTRIDE recordings</small></div>
+          <i>→</i>
+          <div><span>2</span><b>Gait parameters</b><small>17 values per stride</small></div>
+          <i>→</i>
+          <div><span>3</span><b>Straight strides</b><small>|turning angle| &lt; 20°</small></div>
+          <i>→</i>
+          <div><span>4</span><b>Participant summary</b><small>Median, IQR and CV</small></div>
+          <i>→</i>
+          <div><span>5</span><b>Calibrated RF</b><small>52 input features</small></div>
+          <i>→</i>
+          <div><span>6</span><b>Research score</b><small>Class 0 or 1 association</small></div>
+        </div>
+
+        <div class="two-column technical-grid">
+          <article>
+            <h2>WHAT WAS TRAINED</h2>
+            <dl>
+              <div><dt>Dataset</dt><dd>GSTRIDE v3</dd></div>
+              <div><dt>Participants</dt><dd>158</dd></div>
+              <div><dt>Class 0 / Class 1</dt><dd>77 / 81</dd></div>
+              <div><dt>Development / Test</dt><dd>126 / 32 participants</dd></div>
+              <div><dt>Selected model</dt><dd>Random Forest, 300 trees</dd></div>
+              <div><dt>Calibration</dt><dd>5-fold sigmoid calibration</dd></div>
+            </dl>
+          </article>
+          <article>
+            <h2>THE TRUE TARGET</h2>
+            <div class="class-definition"><b>CLASS 0</b><span>No fall in the year before testing</span></div>
+            <div class="class-definition"><b>CLASS 1</b><span>One or more falls in the year before testing</span></div>
+            <p>This is a retrospective label. The dataset does not contain verified future falls, Near-Falls or pre-impact events.</p>
+          </article>
+        </div>
+
+        <article>
+          <h2>HELD-OUT EVALUATION</h2>
+          <div class="metric-grid">
+            <div><strong>0.688</strong><span>Balanced accuracy</span></div>
+            <div><strong>0.667</strong><span>Precision</span></div>
+            <div><strong>0.750</strong><span>Recall</span></div>
+            <div><strong>0.706</strong><span>F1-score</span></div>
+            <div><strong>0.734</strong><span>ROC-AUC</span></div>
+          </div>
+          <div class="confusion-wrap">
+            <table>
+              <caption>Confusion matrix · rows are actual, columns are predicted</caption>
+              <thead><tr><th></th><th>Predicted 0</th><th>Predicted 1</th></tr></thead>
+              <tbody><tr><th>Actual 0</th><td>10</td><td>6</td></tr><tr><th>Actual 1</th><td>4</td><td>12</td></tr></tbody>
+            </table>
+            <p>The model was correct for 22 of 32 held-out participants. This is internal research validation, not clinical validation.</p>
+          </div>
+        </article>
+
+        <article>
+          <h2>WHY ONE SECOND IS NOT ENOUGH</h2>
+          <p>The model does not accept raw accelerometer, gyroscope or FSR packets. It accepts 52 features summarised across many straight strides. The training participants had 187–2,989 straight strides, with a median of 1,114. A one-second packet cannot produce stable median, IQR and CV estimates.</p>
+        </article>
+
+        <article>
+          <h2>DEMO DATA PROVENANCE</h2>
+          <div class="demo-table-wrap">
+            <table>
+              <thead><tr><th>Visible scenario</th><th>Actual label</th><th>Model output</th><th>Score</th><th>Meaning</th></tr></thead>
+              <tbody>
+                <tr><td>V024 · low association</td><td>0</td><td>0</td><td>20.9%</td><td>Correct class-0 example</td></tr>
+                <tr><td>Borderline example</td><td>0</td><td>1</td><td>52.6%</td><td>False positive; demonstrates model error</td></tr>
+                <tr><td>High association</td><td>1</td><td>1</td><td>85.4%</td><td>Correct class-1 example</td></tr>
+                <tr><td>V134 · current Monitor example</td><td>1</td><td>1</td><td>71.0%</td><td>Held-out class-1 score; not live shoe inference</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>The pressure and tilt animation is synthetic and is not paired with these GSTRIDE examples. It exists only to preview the future interface.</p>
+        </article>
+
+        <article>
+          <h2>FUTURE SOLEGUARD INTEGRATION</h2>
+          <ol class="future-steps">
+            <li>Record timestamped raw acceleration, gyroscope and eight FSR channels.</li>
+            <li>Verify sensor placement, axis orientation, sampling rate and FSR anatomical mapping.</li>
+            <li>Detect gait events and build the same 52 session-level features—or train a new short-window model with matching labels.</li>
+            <li>Send prepared features to a Python inference backend.</li>
+            <li>Validate on independent SoleGuard users before enabling alerts or risk claims.</li>
+          </ol>
+          <a class="external-link" href="https://zenodo.org/records/17052815" target="_blank" rel="noopener noreferrer">OPEN OFFICIAL GSTRIDE DATASET ↗</a>
+        </article>
+      </section>
+    </main>
+
+    <button id="projectInfoButton" class="secret-info-button" aria-label="Open project technical explanation" title="Project information">i</button>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <nav id="mainNav" aria-label="Primary navigation">
+      <button class="on" data-page="monitor">MONITOR</button>
+      <button data-page="plantar">PLANTAR</button>
+      <button data-page="gait">GAIT</button>
+      <button data-page="insights">INSIGHTS</button>
+      <button data-page="guardian">GUARDIAN</button>
+      <button data-page="trends">TRENDS</button>
+    </nav>
+
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
